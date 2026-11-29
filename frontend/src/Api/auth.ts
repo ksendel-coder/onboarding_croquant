@@ -8,5 +8,8 @@ export const authAPI = {
 
   me: () => api.get<AuthUser>("/auth/me").then((r) => r.data),
 
+  updateNames: (first_name: string, last_name: string) =>
+    api.patch<AuthUser>("/auth/me", { first_name, last_name }).then((r) => r.data),
+
   logout: () => api.post<void>("/auth/logout").then(() => undefined)
 };
