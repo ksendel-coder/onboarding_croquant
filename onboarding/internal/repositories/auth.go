@@ -332,3 +332,15 @@ func (ar *AuthRepository) UpdateNames(
 	}
 	return user, nil
 }
+
+func (ar *AuthRepository) UpdatePasswordHash(ctx context.Context, userId uuid.UUID, previousHash, newHash string) (bool, error) {
+	tag, err := ar.pool.Exec(ctx, `
+		UPDATE users SET password_hash = $3
+		WHERE id = $1 AND password_hash = $2`,
+		userId, previousHash, newHash,
+	)
+	if err != nil {
+		return false, wrap(err, domains.ErrUserNotFound, userId.String(), errs.Update)
+	}
+	return tag.RowsAffected() == 1, nil
+}

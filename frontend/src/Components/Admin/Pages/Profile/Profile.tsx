@@ -9,6 +9,7 @@ import { makeWidgetEmbed } from "../../../../Utils/widgetEmbed";
 import { useAuth } from "../../../Auth/AuthContext";
 import styles from "./Profile.module.scss";
 import { AppOrigins } from "./AppOrigins";
+import { PasswordSection } from "./PasswordSection";
 
 function initials(first = "", last = "") {
   return `${first.trim().charAt(0)}${last.trim().charAt(0)}`.toUpperCase() || "?";
@@ -128,6 +129,8 @@ export function Profile() {
               {saving ? "Сохранение…" : "Сохранить изменения"}
             </button>
           </form>
+
+          <PasswordSection />
 
         </section>
 

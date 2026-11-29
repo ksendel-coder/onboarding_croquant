@@ -22,6 +22,7 @@ type (
 		Me(ctx *gin.Context)
 		Logout(ctx *gin.Context)
 		UpdateNames(ctx *gin.Context)
+		ChangePassword(ctx *gin.Context)
 	}
 )
 
@@ -203,4 +204,25 @@ func (ac *AuthController) UpdateNames(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, response.NewUser(user))
+}
+
+func (ac *AuthController) ChangePassword(ctx *gin.Context) {
+	userId, err := currentUserId(ctx)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
+
+	var body request.ChangePasswordRequest
+	if ctx.ShouldBindJSON(&body) != nil {
+		ctx.Error(&errs.BindingError{
+			Err: domains.ErrInvalidNewPassword, Zone: errs.Body, Code: http.StatusBadRequest,
+		})
+		return
+	}
+	if err := ac.domain.ChangePassword(ctx.Request.Context(), userId, body.CurrentPassword, body.NewPassword); err != nil {
+		ctx.Error(err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
 }

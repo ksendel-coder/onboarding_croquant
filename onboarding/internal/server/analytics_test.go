@@ -176,3 +176,7 @@ func TestAnalyticsRouteValidationAndJSON(t *testing.T) {
 	require.Len(t, body.Steps, 1)
 	require.Equal(t, 1, body.Steps[0].DropOff)
 }
+
+func (a *analyticsAuthStub) ChangePassword(_ context.Context, _ uuid.UUID, _, _ string) error {
+	panic("unexpected ChangePassword call in analytics test")
+}

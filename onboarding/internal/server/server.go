@@ -194,6 +194,8 @@ func NewServer(cfg *config.ServerConfig, createStruct *CreateStruct) *serve.Serv
 				createStruct.AuthController.Me,
 			)
 
+			protectedAuth.PATCH("/me/password", createStruct.AuthController.ChangePassword)
+
 			protectedAuth.PATCH(
 				"/me",
 				createStruct.AuthController.UpdateNames,
