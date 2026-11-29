@@ -7,22 +7,10 @@ services:
     dockerfilePath: ./deploy/Dockerfile.render
     healthCheckPath: /v1/health
     envVars:
-      - key: ONBOARDING_POSTGRES_ADDRESS
+      - key: ONBOARDING_POSTGRES_DSN
         fromDatabase:
           name: onboarding-studio-db
-          property: hostport
-      - key: ONBOARDING_POSTGRES_USER
-        fromDatabase:
-          name: onboarding-studio-db
-          property: user
-      - key: ONBOARDING_POSTGRES_PASSWORD
-        fromDatabase:
-          name: onboarding-studio-db
-          property: password
-      - key: ONBOARDING_POSTGRES_DBNAME
-        fromDatabase:
-          name: onboarding-studio-db
-          property: database
+          property: connectionString
 
 databases:
   - name: onboarding-studio-db

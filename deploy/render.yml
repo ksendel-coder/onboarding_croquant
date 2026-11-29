@@ -3,11 +3,7 @@ server:
   frontend_dir: /srv
 
 postgres:
-  address: postgres:5432
-  user: onboarding
-  password: ""
-  dbname: onboarding
-  sslmode: prefer
+  dsn: ""
 
 logger:
   default:
