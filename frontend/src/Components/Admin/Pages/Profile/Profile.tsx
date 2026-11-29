@@ -177,17 +177,13 @@ export function Profile() {
                 current?.map((item) => item.id === updated.id ? updated : item));
             }} />
           )}
-          <div className={styles.integrationActions}>
-            <button type="button" className={styles.copy} disabled={!embed} onClick={() => void copyEmbed()}>
-              Скопировать код
-            </button>
-            {app && (
+          {app && (
+            <div className={styles.integrationActions}>
               <Link className={styles.testLink} to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>
                 Открыть тестовый сайт
               </Link>
-            )}
-          </div>
-          {copyState && <p className={styles.copyStatus} role="status">{copyState.text}</p>}
+            </div>
+          )}
           {app && (
             <>
               {embed ? (
@@ -196,6 +192,10 @@ export function Profile() {
                   <label htmlFor="integration-key">Публичный ключ приложения</label>
                   <input id="integration-key" value={app.public_key} readOnly />
                   <pre className={styles.code}><code>{embed}</code></pre>
+                  <button type="button" className={styles.copy} onClick={() => void copyEmbed()}>
+                    Скопировать код
+                  </button>
+                  {copyState && <p className={styles.copyStatus} role="status">{copyState.text}</p>}
                 </details>
               ) : (
                 <p role="alert">
