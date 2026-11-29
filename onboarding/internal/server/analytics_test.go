@@ -180,3 +180,7 @@ func TestAnalyticsRouteValidationAndJSON(t *testing.T) {
 func (a *analyticsAuthStub) ChangePassword(_ context.Context, _ uuid.UUID, _, _ string) error {
 	panic("unexpected ChangePassword call in analytics test")
 }
+
+func (a *analyticsAuthStub) DeleteAccount(_ context.Context, _ uuid.UUID, _ string) error {
+	panic("unexpected DeleteAccount call in analytics test")
+}

@@ -344,3 +344,11 @@ func (ar *AuthRepository) UpdatePasswordHash(ctx context.Context, userId uuid.UU
 	}
 	return tag.RowsAffected() == 1, nil
 }
+
+func (ar *AuthRepository) DeleteUser(ctx context.Context, userId uuid.UUID, passwordHash string) (bool, error) {
+	tag, err := ar.pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND password_hash = $2`, userId, passwordHash)
+	if err != nil {
+		return false, wrap(err, domains.ErrUserNotFound, userId.String(), errs.Delete)
+	}
+	return tag.RowsAffected() == 1, nil
+}

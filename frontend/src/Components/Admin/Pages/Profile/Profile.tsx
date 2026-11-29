@@ -9,6 +9,7 @@ import { makeWidgetEmbed } from "../../../../Utils/widgetEmbed";
 import { useAuth } from "../../../Auth/AuthContext";
 import styles from "./Profile.module.scss";
 import { AppOrigins } from "./AppOrigins";
+import { DeleteAccountSection } from "./DeleteAccountSection";
 import { PasswordSection } from "./PasswordSection";
 
 function initials(first = "", last = "") {
@@ -31,6 +32,7 @@ export function Profile() {
   const [editedLast, setLast] = useState<string>();
   const last = editedLast ?? user?.last_name ?? "";
   const [saving, setSaving] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [nameError, setNameError] = useState("");
   const [nameSuccess, setNameSuccess] = useState("");
   const [selectedAppId, setSelectedAppId] = useState("");
@@ -129,15 +131,27 @@ export function Profile() {
 
             {nameError && <p role="alert" className={styles.error}>{nameError}</p>}
             {nameSuccess && <p role="status" className={styles.success}>{nameSuccess}</p>}
-            <button type="submit" className={styles.primary} disabled={saving}>
-              {saving ? "Сохранение…" : "Сохранить изменения"}
-            </button>
+            <div className={styles.profileActions}>
+              <button type="submit" className={styles.primary} disabled={saving}>
+                {saving ? "Сохранение…" : "Сохранить изменения"}
+              </button>
+              <button type="button" className={styles.deleteToggle}
+                aria-expanded={showDeleteAccount} aria-controls="delete-account-panel"
+                onClick={() => setShowDeleteAccount((open) => !open)}>
+                Удаление аккаунта
+              </button>
+            </div>
           </form>
+
+          <div id="delete-account-panel" hidden={!showDeleteAccount}>
+            {showDeleteAccount && <DeleteAccountSection />}
+          </div>
 
           <details className={styles.password}>
             <summary>Смена пароля</summary>
             <PasswordSection />
           </details>
+
 
         </section>
 

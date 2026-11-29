@@ -27,6 +27,7 @@ type AuthDomain struct {
 }
 
 type AuthDomainInterface interface {
+	DeleteAccount(ctx context.Context, userId uuid.UUID, password string) error
 	ChangePassword(ctx context.Context, userId uuid.UUID, currentPassword, newPassword string) error
 	Register(
 		ctx context.Context,
@@ -73,6 +74,7 @@ type AuthDomainInterface interface {
 }
 
 type AuthRepositoryInterface interface {
+	DeleteUser(ctx context.Context, userId uuid.UUID, passwordHash string) (bool, error)
 	UpdatePasswordHash(ctx context.Context, userId uuid.UUID, previousHash, newHash string) (bool, error)
 	CreateUser(
 		ctx context.Context,
@@ -455,6 +457,25 @@ func (ad *AuthDomain) ChangePassword(ctx context.Context, userId uuid.UUID, curr
 		return err
 	}
 	if !updated {
+		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
+	}
+	return nil
+}
+
+func (ad *AuthDomain) DeleteAccount(ctx context.Context, userId uuid.UUID, password string) error {
+	const operation = "delete account"
+	user, err := ad.auth.UserById(ctx, userId)
+	if err != nil {
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
+		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
+	}
+	deleted, err := ad.auth.DeleteUser(ctx, userId, user.PasswordHash)
+	if err != nil {
+		return err
+	}
+	if !deleted {
 		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
 	}
 	return nil

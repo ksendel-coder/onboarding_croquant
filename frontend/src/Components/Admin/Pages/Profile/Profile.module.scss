@@ -29,7 +29,7 @@
   gap: 20px;
   align-items: stretch;
 
-  &:has(details[open]) { align-items: start; }
+  &:has(details[open], .deleteAccount) { align-items: start; }
 }
 .card {
   min-width: 0;
@@ -171,4 +171,45 @@
   }
 
   form { margin-top: 16px; }
+}
+
+.profileActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 8px;
+
+  .primary { margin-top: 0; }
+}
+
+.deleteToggle {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #b91c1c;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+.deleteAccount {
+  margin-top: 16px;
+
+  p { margin: 0; }
+}
+.deleteButton {
+  justify-self: start;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled { opacity: .6; cursor: not-allowed; }
 }

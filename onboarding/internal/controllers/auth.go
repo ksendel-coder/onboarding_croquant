@@ -23,6 +23,7 @@ type (
 		Logout(ctx *gin.Context)
 		UpdateNames(ctx *gin.Context)
 		ChangePassword(ctx *gin.Context)
+		DeleteAccount(ctx *gin.Context)
 	}
 )
 
@@ -221,6 +222,28 @@ func (ac *AuthController) ChangePassword(ctx *gin.Context) {
 		return
 	}
 	if err := ac.domain.ChangePassword(ctx.Request.Context(), userId, body.CurrentPassword, body.NewPassword); err != nil {
+		ctx.Error(err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
+}
+
+func (ac *AuthController) DeleteAccount(ctx *gin.Context) {
+	userId, err := currentUserId(ctx)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
+
+	var body struct {
+		Password string `json:"password" binding:"required"`
+	}
+	ctx.Request.Body = http.MaxBytesReader(ctx.Writer, ctx.Request.Body, 4096)
+	if ctx.ShouldBindJSON(&body) != nil {
+		ctx.Status(http.StatusBadRequest)
+		return
+	}
+	if err := ac.domain.DeleteAccount(ctx.Request.Context(), userId, body.Password); err != nil {
 		ctx.Error(err)
 		return
 	}

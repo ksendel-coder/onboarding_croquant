@@ -11,6 +11,8 @@ export const authAPI = {
   updateNames: (first_name: string, last_name: string) =>
     api.patch<AuthUser>("/auth/me", { first_name, last_name }).then((r) => r.data),
 
+  deleteAccount: (password: string) => api.delete<void>("/auth/me", { data: { password } }),
+
   changePassword: (current_password: string, new_password: string) =>
     api.patch<void>("/auth/me/password", { current_password, new_password }).then(() => undefined),
 
