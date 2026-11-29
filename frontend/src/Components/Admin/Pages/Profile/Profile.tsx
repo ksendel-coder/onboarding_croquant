@@ -119,9 +119,7 @@ export function Profile() {
               onChange={(event) => setLast(event.target.value)} required />
 
             <label htmlFor="profile-email">Email</label>
-            <input id="profile-email" type="email" value={user.email} readOnly
-              aria-describedby="email-note" />
-            <small id="email-note">Email нельзя изменить в этой версии.</small>
+            <input id="profile-email" type="email" value={user.email} disabled />
 
             {nameError && <p role="alert" className={styles.error}>{nameError}</p>}
             {nameSuccess && <p role="status" className={styles.success}>{nameSuccess}</p>}
@@ -137,7 +135,7 @@ export function Profile() {
         <section className={styles.card} aria-labelledby="integration-heading">
           <h2 id="integration-heading">Подключение виджета</h2>
           <p className={styles.description}>
-            Добавьте адрес сайта и вставьте код подключения перед закрывающим тегом <code>&lt;/body&gt;</code>.
+            Добавьте адрес сайта, затем вставьте скопированный код перед <code>&lt;/body&gt;</code>.
           </p>
 
           {appsQuery.isLoading && <p role="status">Загрузка приложений…</p>}
@@ -170,19 +168,24 @@ export function Profile() {
                 queryClient.setQueryData<typeof apps>(appsKey, (current) =>
                   current?.map((item) => item.id === updated.id ? updated : item));
               }} />
-              <label htmlFor="integration-key">Публичный ключ приложения (X-App-Key)</label>
-              <input id="integration-key" value={app.public_key} readOnly />
-              <p><Link to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>Открыть тестовый сайт</Link></p>
-
+              <div className={styles.integrationActions}>
+                {embed && (
+                  <button type="button" className={styles.copy} onClick={() => void copyEmbed()}>
+                    Скопировать код
+                  </button>
+                )}
+                <Link className={styles.testLink} to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>
+                  Открыть тестовый сайт
+                </Link>
+              </div>
+              {copyState && <p role="status">{copyState}</p>}
               {embed ? (
-                <>
-                  <label htmlFor="integration-code">Код подключения</label>
-                  <textarea id="integration-code" className={styles.code}
-                    value={embed} readOnly rows={8} spellCheck={false} />
-                  <button type="button" className={styles.copy}
-                    onClick={() => void copyEmbed()}>Скопировать код</button>
-                  {copyState && <p role="status">{copyState}</p>}
-                </>
+                <details key={app.id} className={styles.integrationDetails}>
+                  <summary>Код и публичный ключ</summary>
+                  <label htmlFor="integration-key">Публичный ключ приложения</label>
+                  <input id="integration-key" value={app.public_key} readOnly />
+                  <pre className={styles.code}><code>{embed}</code></pre>
+                </details>
               ) : (
                 <p role="alert">
                   Проверьте публичный ключ и адреса виджета и API в настройках сборки:
