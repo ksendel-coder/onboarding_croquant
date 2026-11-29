@@ -1,0 +1,187 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+import { Link } from "react-router-dom";
+import { authAPI } from "../../../../Api/auth";
+import { onboardingAPI } from "../../../../Api/onboarding";
+import { PUBLIC_API_URL, WIDGET_SCRIPT_URL } from "../../../../Config/env";
+import { makeWidgetEmbed } from "../../../../Utils/widgetEmbed";
+import { useAuth } from "../../../Auth/AuthContext";
+import styles from "./Profile.module.scss";
+
+function initials(first = "", last = "") {
+  return `${first.trim().charAt(0)}${last.trim().charAt(0)}`.toUpperCase() || "?";
+}
+
+function apiMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401) return "Сессия истекла. Войдите заново.";
+    if (error.response?.status === 400) return "Проверьте введённые данные.";
+    if (error.response?.status === 403) return "Недостаточно прав.";
+  }
+  return "Не удалось выполнить запрос. Попробуйте ещё раз.";
+}
+
+export function Profile() {
+  const { user, updateUser } = useAuth();
+  const [editedFirst, setFirst] = useState<string>();
+  const first = editedFirst ?? user?.first_name ?? "";
+  const [editedLast, setLast] = useState<string>();
+  const last = editedLast ?? user?.last_name ?? "";
+  const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState("");
+  const [nameSuccess, setNameSuccess] = useState("");
+  const [selectedAppId, setSelectedAppId] = useState("");
+  const [copyState, setCopyState] = useState("");
+
+  const appsQuery = useQuery({
+    queryKey: ["apps", user?.id],
+    queryFn: onboardingAPI.getApps,
+    enabled: Boolean(user?.id),
+  });
+  const apps = appsQuery.isError ? [] : appsQuery.data ?? [];
+  const app = apps.find((a) => a.id === selectedAppId) ??
+    (apps.length === 1 ? apps[0] : null);
+
+  const embed = useMemo(() => {
+    if (!app) return "";
+    try {
+      return makeWidgetEmbed({
+        scriptUrl: WIDGET_SCRIPT_URL,
+        apiUrl: PUBLIC_API_URL,
+        appKey: app.public_key,
+      });
+    } catch {
+      return "";
+    }
+  }, [app]);
+
+  async function saveNames(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNameError("");
+    setNameSuccess("");
+    if (!first.trim() || !last.trim()) {
+      setNameError("Укажите имя и фамилию.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await authAPI.updateNames(first.trim(), last.trim());
+      updateUser(updated);
+      setFirst(undefined);
+      setLast(undefined);
+      setNameSuccess("Данные сохранены.");
+    } catch (error) {
+      setNameError(apiMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function copyEmbed() {
+    if (!embed) return;
+    try {
+      await navigator.clipboard.writeText(embed);
+      setCopyState("Код скопирован.");
+    } catch {
+      setCopyState("Копирование недоступно. Выделите текст и скопируйте вручную.");
+    }
+  }
+
+  if (!user) return <p role="status">Загрузка профиля…</p>;
+
+  return (
+    <main className={styles.page}>
+      <Link to="/admin/scenarios" className={styles.back}>← Назад к сценариям</Link>
+      <h1 className={styles.srOnly}>Профиль и интеграция</h1>
+      <div className={styles.grid}>
+        <section className={styles.card} aria-labelledby="profile-heading">
+          <div className={styles.person}>
+            <div className={styles.avatar} aria-hidden="true">
+              {initials(user.first_name, user.last_name)}
+            </div>
+            <h2 id="profile-heading">{user.first_name} {user.last_name}</h2>
+          </div>
+
+          <form onSubmit={(event) => void saveNames(event)} className={styles.form}>
+            <label htmlFor="profile-first">Имя</label>
+            <input id="profile-first" name="first_name" autoComplete="given-name"
+              value={first} maxLength={100}
+              onChange={(event) => setFirst(event.target.value)} required />
+
+            <label htmlFor="profile-last">Фамилия</label>
+            <input id="profile-last" name="last_name" autoComplete="family-name"
+              value={last} maxLength={100}
+              onChange={(event) => setLast(event.target.value)} required />
+
+            <label htmlFor="profile-email">Email</label>
+            <input id="profile-email" type="email" value={user.email} readOnly
+              aria-describedby="email-note" />
+            <small id="email-note">Email нельзя изменить в этой версии.</small>
+
+            {nameError && <p role="alert" className={styles.error}>{nameError}</p>}
+            {nameSuccess && <p role="status" className={styles.success}>{nameSuccess}</p>}
+            <button type="submit" className={styles.primary} disabled={saving}>
+              {saving ? "Сохранение…" : "Сохранить изменения"}
+            </button>
+          </form>
+
+        </section>
+
+        <section className={styles.card} aria-labelledby="integration-heading">
+          <h2 id="integration-heading">Подключение виджета</h2>
+          <p className={styles.description}>
+            Скопируйте код на свой сайт, чтобы подключить платформу подсказок.
+          </p>
+
+          {appsQuery.isLoading && <p role="status">Загрузка приложений…</p>}
+          {appsQuery.isError && (
+            <div role="alert">
+              Не удалось загрузить приложения.
+              <button type="button" onClick={() => void appsQuery.refetch()}>
+                Повторить
+              </button>
+            </div>
+          )}
+          {!appsQuery.isLoading && !appsQuery.isError && apps.length === 0 && (
+            <p>Пока нет приложений для подключения виджета.</p>
+          )}
+          {apps.length > 1 && (
+            <>
+              <label htmlFor="integration-app">Приложение</label>
+              <select id="integration-app" value={selectedAppId}
+                onChange={(event) => { setSelectedAppId(event.target.value); setCopyState(""); }}>
+                <option value="">Выберите приложение</option>
+                {apps.map((item) => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </select>
+            </>
+          )}
+          {app && (
+            <>
+              <label htmlFor="integration-key">Публичный ключ приложения (X-App-Key)</label>
+              <input id="integration-key" value={app.public_key} readOnly />
+
+              {embed ? (
+                <>
+                  <label htmlFor="integration-code">Код подключения</label>
+                  <textarea id="integration-code" className={styles.code}
+                    value={embed} readOnly rows={8} spellCheck={false} />
+                  <button type="button" className={styles.copy}
+                    onClick={() => void copyEmbed()}>Скопировать код</button>
+                  {copyState && <p role="status">{copyState}</p>}
+                </>
+              ) : (
+                <p role="alert">
+                  Не настроены публичные URL виджета/API. Добавьте
+                  VITE_WIDGET_SCRIPT_URL и VITE_PUBLIC_API_URL.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
