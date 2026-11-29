@@ -25,7 +25,8 @@ type (
 	}
 
 	ServerConfig struct {
-		Address string `mapstructure:"address" validate:"required,hostname_port"`
+		Address     string `mapstructure:"address" validate:"required,hostname_port"`
+		FrontendDir string `mapstructure:"frontend_dir"`
 	}
 
 	PostgresConfig struct {

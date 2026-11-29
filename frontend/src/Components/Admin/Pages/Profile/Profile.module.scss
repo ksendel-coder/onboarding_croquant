@@ -106,3 +106,19 @@
   .card { padding: 24px 18px; }
   .back { margin-bottom: 24px; }
 }
+
+.origins {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+
+  label { font-size: 12px; font-weight: 800; text-transform: uppercase; }
+  small { color: #64748b; font-size: 13px; }
+  textarea {
+    padding: 12px;
+    border: 1px solid #d7dfee;
+    border-radius: 9px;
+    font: inherit;
+    resize: vertical;
+  }
+}

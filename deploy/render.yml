@@ -1,0 +1,17 @@
+server:
+  address: 0.0.0.0:10000
+  frontend_dir: /srv
+
+postgres:
+  address: postgres:5432
+  user: onboarding
+  password: ""
+  dbname: onboarding
+  sslmode: prefer
+
+logger:
+  default:
+    level: info
+  modules:
+    server:
+      level: info

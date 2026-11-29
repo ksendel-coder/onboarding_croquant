@@ -3,6 +3,9 @@ import type { App, AppThemePatch, CreateHintRequest, CreateTourRequest, Hint, Hi
 
 export const onboardingAPI = {
   getApps: () => api.get<App[]>("/apps").then((res) => res.data),
+  updateAppOrigins: (appId: string, allowed_origins: string[]) =>
+    api.patch<App>(`/apps/${appId}`, { allowed_origins }).then((res) => res.data),
+
   updateAppTheme: (appId: string, theme: AppThemePatch) =>
     api.patch<App>(`/apps/${appId}`, { theme }).then((res) => res.data),
 

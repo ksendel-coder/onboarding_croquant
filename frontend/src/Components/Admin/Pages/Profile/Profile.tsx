@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { authAPI } from "../../../../Api/auth";
@@ -8,6 +8,7 @@ import { PUBLIC_API_URL, WIDGET_SCRIPT_URL } from "../../../../Config/env";
 import { makeWidgetEmbed } from "../../../../Utils/widgetEmbed";
 import { useAuth } from "../../../Auth/AuthContext";
 import styles from "./Profile.module.scss";
+import { AppOrigins } from "./AppOrigins";
 
 function initials(first = "", last = "") {
   return `${first.trim().charAt(0)}${last.trim().charAt(0)}`.toUpperCase() || "?";
@@ -34,8 +35,10 @@ export function Profile() {
   const [selectedAppId, setSelectedAppId] = useState("");
   const [copyState, setCopyState] = useState("");
 
+  const queryClient = useQueryClient();
+  const appsKey = ["apps", user?.id] as const;
   const appsQuery = useQuery({
-    queryKey: ["apps", user?.id],
+    queryKey: appsKey,
     queryFn: onboardingAPI.getApps,
     enabled: Boolean(user?.id),
   });
@@ -131,7 +134,7 @@ export function Profile() {
         <section className={styles.card} aria-labelledby="integration-heading">
           <h2 id="integration-heading">Подключение виджета</h2>
           <p className={styles.description}>
-            Скопируйте код на свой сайт, чтобы подключить платформу подсказок.
+            Добавьте адрес сайта и вставьте код подключения перед закрывающим тегом <code>&lt;/body&gt;</code>.
           </p>
 
           {appsQuery.isLoading && <p role="status">Загрузка приложений…</p>}
@@ -160,8 +163,13 @@ export function Profile() {
           )}
           {app && (
             <>
+              <AppOrigins key={app.id} app={app} onSaved={(updated) => {
+                queryClient.setQueryData<typeof apps>(appsKey, (current) =>
+                  current?.map((item) => item.id === updated.id ? updated : item));
+              }} />
               <label htmlFor="integration-key">Публичный ключ приложения (X-App-Key)</label>
               <input id="integration-key" value={app.public_key} readOnly />
+              <p><Link to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>Открыть тестовый сайт</Link></p>
 
               {embed ? (
                 <>
@@ -174,7 +182,7 @@ export function Profile() {
                 </>
               ) : (
                 <p role="alert">
-                  Не настроены публичные URL виджета/API. Добавьте
+                  Проверьте публичный ключ и адреса виджета и API в настройках сборки:
                   VITE_WIDGET_SCRIPT_URL и VITE_PUBLIC_API_URL.
                 </p>
               )}
