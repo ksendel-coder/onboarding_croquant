@@ -54,8 +54,8 @@ export function AppOrigins({ app, onSaved }: { app: App; onSaved: (app: App) => 
 
   return (
     <form className={styles.origins} onSubmit={(event) => void save(event)}>
-      <label htmlFor="integration-origins">Разрешённые адреса сайтов</label>
-      <small id="integration-origins-note">По одному адресу на строку, включая протокол и порт, если он указан.</small>
+      <label htmlFor="integration-origins">Где будет работать виджет</label>
+      <small id="integration-origins-note">Добавьте адрес каждого сайта, куда вставите код. По одному на строку, например https://example.com.</small>
       <textarea
         id="integration-origins"
         aria-describedby="integration-origins-note"

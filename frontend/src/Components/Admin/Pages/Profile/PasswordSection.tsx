@@ -49,8 +49,7 @@ export function PasswordSection() {
   }
 
   return (
-    <form className={`${styles.form} ${styles.password}`} onSubmit={(event) => void changePassword(event)}>
-      <h3>Смена пароля</h3>
+    <form className={styles.form} onSubmit={(event) => void changePassword(event)}>
       <label htmlFor="profile-current-password">Текущий пароль</label>
       <input id="profile-current-password" name="current_password" type="password"
         autoComplete="current-password" required disabled={busy} />

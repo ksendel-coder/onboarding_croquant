@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -34,7 +34,13 @@ export function Profile() {
   const [nameError, setNameError] = useState("");
   const [nameSuccess, setNameSuccess] = useState("");
   const [selectedAppId, setSelectedAppId] = useState("");
-  const [copyState, setCopyState] = useState("");
+  const [copyState, setCopyState] = useState<{ text: string; success: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!copyState?.success) return;
+    const timeout = window.setTimeout(() => setCopyState(null), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [copyState]);
 
   const queryClient = useQueryClient();
   const appsKey = ["apps", user?.id] as const;
@@ -86,9 +92,9 @@ export function Profile() {
     if (!embed) return;
     try {
       await navigator.clipboard.writeText(embed);
-      setCopyState("Код скопирован.");
+      setCopyState({ text: "Код скопирован.", success: true });
     } catch {
-      setCopyState("Копирование недоступно. Выделите текст и скопируйте вручную.");
+      setCopyState({ text: "Откройте «Код и публичный ключ», чтобы скопировать код вручную.", success: false });
     }
   }
 
@@ -119,7 +125,7 @@ export function Profile() {
               onChange={(event) => setLast(event.target.value)} required />
 
             <label htmlFor="profile-email">Email</label>
-            <input id="profile-email" type="email" value={user.email} disabled />
+            <input className={styles.lockedEmail} id="profile-email" type="email" value={user.email} disabled />
 
             {nameError && <p role="alert" className={styles.error}>{nameError}</p>}
             {nameSuccess && <p role="status" className={styles.success}>{nameSuccess}</p>}
@@ -128,14 +134,17 @@ export function Profile() {
             </button>
           </form>
 
-          <PasswordSection />
+          <details className={styles.password}>
+            <summary>Смена пароля</summary>
+            <PasswordSection />
+          </details>
 
         </section>
 
         <section className={styles.card} aria-labelledby="integration-heading">
           <h2 id="integration-heading">Подключение виджета</h2>
           <p className={styles.description}>
-            Добавьте адрес сайта, затем вставьте скопированный код перед <code>&lt;/body&gt;</code>.
+            Скопируйте код и вставьте его на свой сайт перед <code>&lt;/body&gt;</code>.
           </p>
 
           {appsQuery.isLoading && <p role="status">Загрузка приложений…</p>}
@@ -148,13 +157,13 @@ export function Profile() {
             </div>
           )}
           {!appsQuery.isLoading && !appsQuery.isError && apps.length === 0 && (
-            <p>Пока нет приложений для подключения виджета.</p>
+            <p>Сохраните первый сценарий, чтобы получить код подключения.</p>
           )}
           {apps.length > 1 && (
             <>
               <label htmlFor="integration-app">Приложение</label>
               <select id="integration-app" value={selectedAppId}
-                onChange={(event) => { setSelectedAppId(event.target.value); setCopyState(""); }}>
+                onChange={(event) => { setSelectedAppId(event.target.value); setCopyState(null); }}>
                 <option value="">Выберите приложение</option>
                 {apps.map((item) => (
                   <option key={item.id} value={item.id}>{item.name}</option>
@@ -163,22 +172,24 @@ export function Profile() {
             </>
           )}
           {app && (
+            <AppOrigins key={app.id} app={app} onSaved={(updated) => {
+              queryClient.setQueryData<typeof apps>(appsKey, (current) =>
+                current?.map((item) => item.id === updated.id ? updated : item));
+            }} />
+          )}
+          <div className={styles.integrationActions}>
+            <button type="button" className={styles.copy} disabled={!embed} onClick={() => void copyEmbed()}>
+              Скопировать код
+            </button>
+            {app && (
+              <Link className={styles.testLink} to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>
+                Открыть тестовый сайт
+              </Link>
+            )}
+          </div>
+          {copyState && <p className={styles.copyStatus} role="status">{copyState.text}</p>}
+          {app && (
             <>
-              <AppOrigins key={app.id} app={app} onSaved={(updated) => {
-                queryClient.setQueryData<typeof apps>(appsKey, (current) =>
-                  current?.map((item) => item.id === updated.id ? updated : item));
-              }} />
-              <div className={styles.integrationActions}>
-                {embed && (
-                  <button type="button" className={styles.copy} onClick={() => void copyEmbed()}>
-                    Скопировать код
-                  </button>
-                )}
-                <Link className={styles.testLink} to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>
-                  Открыть тестовый сайт
-                </Link>
-              </div>
-              {copyState && <p role="status">{copyState}</p>}
               {embed ? (
                 <details key={app.id} className={styles.integrationDetails}>
                   <summary>Код и публичный ключ</summary>
