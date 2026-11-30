@@ -10,8 +10,13 @@ function parseOrigins(value: string, hasWildcard: boolean): string[] {
 
   return [...new Set(lines.map((line) => {
     if (line === "*" && hasWildcard) return line;
-    const url = URL.parse(line);
-    if (!/^https?:\/\//i.test(line) || !url || !["https:", "http:"].includes(url.protocol) || url.username || url.password ||
+    let url: URL;
+    try {
+      url = new URL(line);
+    } catch {
+      throw new Error("Некорректный адрес сайта. Пример: https://example.com.");
+    }
+    if (!/^https?:\/\//i.test(line) || !["https:", "http:"].includes(url.protocol) || url.username || url.password ||
         url.pathname !== "/" || /[?#]/.test(line) || url.hostname.includes("*")) {
       throw new Error("Укажите адрес с протоколом, без пути и параметров, например https://example.com.");
     }
