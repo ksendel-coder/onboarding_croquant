@@ -10,6 +10,7 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/ksendel-coder/onboarding_croquant/platform/errs"
@@ -26,6 +27,8 @@ type AuthDomain struct {
 }
 
 type AuthDomainInterface interface {
+	DeleteAccount(ctx context.Context, userId uuid.UUID, password string) error
+	ChangePassword(ctx context.Context, userId uuid.UUID, currentPassword, newPassword string) error
 	Register(
 		ctx context.Context,
 		firstName string,
@@ -71,6 +74,8 @@ type AuthDomainInterface interface {
 }
 
 type AuthRepositoryInterface interface {
+	DeleteUser(ctx context.Context, userId uuid.UUID, passwordHash string) (bool, error)
+	UpdatePasswordHash(ctx context.Context, userId uuid.UUID, previousHash, newHash string) (bool, error)
 	CreateUser(
 		ctx context.Context,
 		user *User,
@@ -424,4 +429,54 @@ func (ad *AuthDomain) UpdateNames(
 		return nil, logicErr(ErrInvalidProfileName, "profile update", http.StatusBadRequest)
 	}
 	return ad.auth.UpdateNames(ctx, userId, firstName, lastName)
+}
+
+func (ad *AuthDomain) ChangePassword(ctx context.Context, userId uuid.UUID, currentPassword, newPassword string) error {
+	const operation = "change password"
+	if utf8.RuneCountInString(newPassword) < minPasswordLen {
+		return logicErr(ErrPasswordTooShort, operation, http.StatusBadRequest)
+	}
+	if len(newPassword) > 72 || currentPassword == newPassword {
+		return logicErr(ErrInvalidNewPassword, operation, http.StatusBadRequest)
+	}
+
+	user, err := ad.auth.UserById(ctx, userId)
+	if err != nil {
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(currentPassword)) != nil {
+		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return logicErr(err, operation, http.StatusInternalServerError)
+	}
+	updated, err := ad.auth.UpdatePasswordHash(ctx, userId, user.PasswordHash, string(hash))
+	if err != nil {
+		return err
+	}
+	if !updated {
+		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
+	}
+	return nil
+}
+
+func (ad *AuthDomain) DeleteAccount(ctx context.Context, userId uuid.UUID, password string) error {
+	const operation = "delete account"
+	user, err := ad.auth.UserById(ctx, userId)
+	if err != nil {
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
+		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
+	}
+	deleted, err := ad.auth.DeleteUser(ctx, userId, user.PasswordHash)
+	if err != nil {
+		return err
+	}
+	if !deleted {
+		return logicErr(ErrInvalidCredentials, operation, http.StatusForbidden)
+	}
+	return nil
 }

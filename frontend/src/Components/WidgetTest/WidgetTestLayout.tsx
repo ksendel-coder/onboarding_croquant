@@ -6,10 +6,14 @@ import styles from "./WidgetTest.module.scss";
 export function WidgetTestLayout() {
   const { pathname, search } = useLocation();
   const picking = new URLSearchParams(search).has("dom-picker");
+  const queryKey = new URLSearchParams(search).get("app_key") ?? "";
+  const linkKey = /^pk_[\w-]+$/.test(queryKey) ? queryKey : "";
+  const appKey = linkKey || sessionStorage.getItem("widget-test-app-key") || ONBOARDING_APP_KEY;
   const start = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
-    if (picking || !ONBOARDING_APP_KEY) return;
+    if (picking || !appKey) return;
+    if (linkKey) sessionStorage.setItem("widget-test-app-key", linkKey);
 
     let active = true;
     let destroy: (() => void) | undefined;
@@ -18,7 +22,7 @@ export function WidgetTestLayout() {
     void import(/* @vite-ignore */ scriptUrl)
       .then(({ mountOnboardingWidget }) => {
         if (active) {
-          const widget = mountOnboardingWidget({ appKey: ONBOARDING_APP_KEY, apiUrl: API_URL });
+          const widget = mountOnboardingWidget({ appKey, apiUrl: API_URL });
           destroy = widget;
           start.current = widget.start;
         }
@@ -32,7 +36,7 @@ export function WidgetTestLayout() {
       start.current = undefined;
       destroy?.();
     };
-  }, [pathname, picking]);
+  }, [appKey, linkKey, pathname, picking]);
 
   return (
     <div className={styles.site}>
@@ -42,16 +46,16 @@ export function WidgetTestLayout() {
           <NavLink to="/widget-test" end>Главная</NavLink>
           <NavLink to="/widget-test/profile">Профиль</NavLink>
         </nav>
-        {!picking && ONBOARDING_APP_KEY && (
+        {!picking && appKey && (
           <button type="button" onClick={() => start.current?.()}>Запустить онбординг</button>
         )}
       </header>
 
       <Outlet />
 
-      {!picking && !ONBOARDING_APP_KEY && (
+      {!picking && !appKey && (
         <p className={styles.error} role="alert">
-          Задай VITE_ONBOARDING_APP_KEY в frontend/.env.local
+          Откройте демо-ссылку из раздела подключения виджета.
         </p>
       )}
     </div>

@@ -25,14 +25,16 @@ type (
 	}
 
 	ServerConfig struct {
-		Address string `mapstructure:"address" validate:"required,hostname_port"`
+		Address     string `mapstructure:"address" validate:"required,hostname_port"`
+		FrontendDir string `mapstructure:"frontend_dir"`
 	}
 
 	PostgresConfig struct {
-		Address  string `mapstructure:"address" validate:"required,hostname_port"`
-		User     string `mapstructure:"user" validate:"required"`
-		Password string `mapstructure:"password" validate:"required"`
-		DBName   string `mapstructure:"dbname" validate:"required"`
+		DSN      string `mapstructure:"dsn" validate:"omitempty,url"`
+		Address  string `mapstructure:"address" validate:"required_without=DSN,omitempty,hostname_port"`
+		User     string `mapstructure:"user" validate:"required_without=DSN"`
+		Password string `mapstructure:"password" validate:"required_without=DSN"`
+		DBName   string `mapstructure:"dbname" validate:"required_without=DSN"`
 		SSLMode  string `mapstructure:"sslmode" validate:"omitempty,oneof=disable allow prefer require verify-ca verify-full"`
 	}
 
@@ -55,6 +57,9 @@ func (c *Config) GetLoggerConfig(module string) ComponentConfig {
 }
 
 func (pc *PostgresConfig) GetDSN() string {
+	if pc.DSN != "" {
+		return pc.DSN
+	}
 	sslMode := pc.SSLMode
 	if sslMode == "" {
 		sslMode = "disable"
@@ -72,6 +77,9 @@ func (pc *PostgresConfig) GetDSN() string {
 }
 
 func (pc *PostgresConfig) SafeDSN() string {
+	if pc.DSN != "" {
+		return "postgres://[configured DSN]"
+	}
 	return fmt.Sprintf("postgres://%s:***@%s/%s", pc.User, pc.Address, pc.DBName)
 }
 

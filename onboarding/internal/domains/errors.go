@@ -78,3 +78,5 @@ var (
 func logicErr(err error, stage string, code int) error {
 	return &LogicError{Err: err, Stage: stage, Code: code}
 }
+
+var ErrInvalidNewPassword = errors.New("new password must differ from current password and fit within 72 bytes")

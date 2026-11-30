@@ -1,0 +1,13 @@
+server:
+  address: 0.0.0.0:10000
+  frontend_dir: /srv
+
+postgres:
+  dsn: ""
+
+logger:
+  default:
+    level: info
+  modules:
+    server:
+      level: info

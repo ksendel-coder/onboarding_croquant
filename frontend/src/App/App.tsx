@@ -16,6 +16,8 @@ import { WidgetTestLayout } from "../Components/WidgetTest/WidgetTestLayout";
 import { WidgetTestHome } from "../Components/WidgetTest/WidgetTestHome";
 import { WidgetTestProfile } from "../Components/WidgetTest/WidgetTestProfile";
 
+import { Profile } from "../Components/Admin/Pages/Profile/Profile";
+
 const queryClient = new QueryClient();
 
 export default function App() {
@@ -41,6 +43,7 @@ export default function App() {
                   <Route path="analytics" element={<Analytics />} />
                 </Route>
                 <Route element={<AdminLayoutEmpty />}>
+                  <Route path="profile" element={<Profile />} />
                   <Route path="scenarios/new" element={<ScenarioEditor />} />
                   <Route path="scenarios/:tourId/edit" element={<ScenarioEditor />} />
                   <Route path="scenarios/:tourId/preview" element={<ScenarioPreview />} />
