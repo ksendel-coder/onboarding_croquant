@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
-import { CalendarDays, Check, Clock3, Copy, RotateCcw, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, RotateCcw, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { onboardingAPI } from "../../../../Api/onboarding";
 import type { TourVersionHistoryItem } from "../../../../Types";
+import { VersionContents } from "./VersionContents";
 import styles from "./VersionHistoryModal.module.scss";
 
 interface Props {
@@ -40,7 +41,7 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const restoreTrigger = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<TourVersionHistoryItem | null>(null);
-  const [copyError, setCopyError] = useState("");
+  const [viewedVersion, setViewedVersion] = useState<string | null>(null);
   const [restoreSuccess, setRestoreSuccess] = useState(false);
 
   const versionsQuery = useQuery({
@@ -57,6 +58,7 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
       setRestoreSuccess(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["tour-versions", tourId] }),
+        queryClient.invalidateQueries({ queryKey: ["tour-version-preview", tourId] }),
         queryClient.invalidateQueries({ queryKey: ["tours"] }),
         queryClient.invalidateQueries({ queryKey: ["scenario-edit-tour", tourId] }),
         queryClient.invalidateQueries({ queryKey: ["scenario-edit-settings", tourId] }),
@@ -86,15 +88,6 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
   }
 
   const versions = [...(versionsQuery.data ?? [])].sort((a, b) => b.version - a.version);
-
-  async function copyVersionId(id: string) {
-    try {
-      await navigator.clipboard.writeText(id);
-      setCopyError("");
-    } catch {
-      setCopyError("Не удалось скопировать ID. Скопируйте его вручную.");
-    }
-  }
 
   function close() {
     if (restore.isPending) return;
@@ -130,8 +123,7 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
           {versionsQuery.isSuccess && versions.length === 0 && <p>Пока нет версий сценария.</p>}
 
           {versionsQuery.isSuccess && versions.map((item) => {
-            // backend разрешает restore только ранее опубликованных архивных версий
-            const canRestore = item.status === "archived" && Boolean(item.published_at);
+            const canRestore = (item.status === "archived" || item.status === "published") && Boolean(item.published_at);
             const statusName = item.status === "published"
               ? "Опубликована"
               : item.status === "archived" ? "Архивная" : "Черновик";
@@ -150,37 +142,40 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
                       {formatDate(item.published_at ?? item.created_at)}
                     </time>
                   </div>
-                  <div className={styles.detail}>
-                    <button type="button" className={styles.copy} aria-label="Скопировать ID версии" title="Скопировать ID версии"
-                      onClick={() => void copyVersionId(item.id)}>
-                      <Copy size={16} aria-hidden="true" />
-                    </button>
-                    <span className={styles.uuid} title={item.id}>{item.id}</span>
-                  </div>
+                  <button type="button" className={styles.viewButton}
+                    aria-expanded={viewedVersion === item.id}
+                    onClick={() => setViewedVersion((current) => current === item.id ? null : item.id)}>
+                    {viewedVersion === item.id ? "Скрыть" : "Посмотреть"}
+                  </button>
                 </div>
                 <div className={styles.action}>
-                  {item.status === "published" ? (
+                  {item.status === "published" && (
                     <span className={styles.current}><Check size={16} /> Текущая</span>
-                  ) : canRestore ? (
+                  )}
+                  {canRestore ? (
                     <button type="button" className={styles.restoreButton}
                       disabled={restore.isPending} onClick={(event) => {
                         restoreTrigger.current = event.currentTarget;
                         restore.reset();
                         setSelected(item);
                       }}>
-                      <RotateCcw size={15} /> Откатить
+                      <RotateCcw size={15} /> {item.status === "published" ? "Взять за основу" : "Откатить"}
                     </button>
                   ) : item.status === "draft" ? (
                     <span className={styles.draftLabel}><Clock3 size={15} /> Черновик</span>
                   ) : (
-                    <span className={styles.draftLabel}>Недоступна</span>
+                    item.status === "archived" && <span className={styles.draftLabel}>Недоступна</span>
                   )}
                 </div>
+                {viewedVersion === item.id && (
+                  <div className={styles.versionContents}>
+                    <VersionContents key={item.id} tourId={tourId} versionId={item.id} />
+                  </div>
+                )}
               </article>
             );
           })}
 
-          {copyError && <p role="alert" className={styles.noticeError}>{copyError}</p>}
           {!selected && restore.isError && <p role="alert" className={styles.noticeError}>{messageFromError(restore.error)}</p>}
           {restoreSuccess && (
             <div className={styles.noticeSuccess} role="status">
@@ -200,7 +195,9 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
         <div className={styles.confirmOverlay}>
           <section className={styles.confirm} role="alertdialog" aria-modal="true"
             aria-labelledby="restore-confirm-title" aria-describedby="restore-confirm-desc">
-            <h3 id="restore-confirm-title">Восстановить v{selected.version} в черновик?</h3>
+            <h3 id="restore-confirm-title">{selected.status === "published"
+                ? `Взять v${selected.version} за основу черновика?`
+                : `Восстановить v${selected.version} в черновик?`}</h3>
             <p id="restore-confirm-desc">
               Текущий черновик будет полностью заменён: шаги и настройки запуска.
               Закройте другие вкладки редактора, чтобы их изменения не перезаписали восстановленный черновик. Опубликованная версия останется прежней,

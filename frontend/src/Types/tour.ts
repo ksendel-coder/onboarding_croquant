@@ -30,13 +30,13 @@ export interface CreateTourRequest {
   target_path: string;
 }
 
-export interface TourPreviewResponse {
+export interface TourPreviewResponse<Status extends TourVersionStatus = "draft"> {
   preview: true;
   tour: {
     id: string;
     version_id: string;
     version: number;
-    status: "draft";
+    status: Status;
     target_path: string;
     steps_count: number;
     hints: Hint[];

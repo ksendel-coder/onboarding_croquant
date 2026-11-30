@@ -19,7 +19,7 @@
 :global(body):has(.overlay[open]) { overflow: hidden; }
 
 .modal {
-  width: min(100%, 552px);
+  width: min(100%, 640px);
   max-height: min(85vh, 760px);
   display: flex;
   flex-direction: column;
@@ -62,7 +62,7 @@
 .version {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, max-content);
   border: 1px solid #b2c2d6;
   border-radius: 9px;
   padding: 16px 14px;
@@ -85,14 +85,11 @@
 .detail { display: flex; gap: 9px; align-items: center; min-width: 0; font-size: 14px;
   color: #94a3b8;
 }
-.uuid { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.copy { padding: 0; border: 0; display: inline-flex; background: none; color: #94a3b8; cursor: pointer; }
-.copy:hover { color: #505de1; }
 .action { min-height: 65px; border-left: 1px solid #b2c2d6;
-  padding-left: 12px; display: flex; justify-content: center; align-items: center; }
+  padding-left: 12px; display: flex; flex-direction: column; gap: 8px; justify-content: center; align-items: center; }
 .current { display: flex; align-items: center; gap: 4px; color: #059669; font-size: 14px; font-weight: 700; }
 .draftLabel { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #94a3b8; }
-.restoreButton { display: flex; align-items: center; gap: 5px; padding: 7px;
+.restoreButton { box-sizing: border-box; width: min(100%, 148px); white-space: nowrap; display: flex; justify-content: center; align-items: center; gap: 5px; padding: 7px;
   color: #8da0b7; border: 2px solid #94a3b8; border-radius: 4px;
   background: white; cursor: pointer; font-size: 13px; font-weight: 700;
   &:hover { border-color: #505de1; color: #505de1; }
@@ -124,5 +121,44 @@
   .content { padding: 14px 16px 22px; }
   .version { grid-template-columns: minmax(0, 1fr); }
   .action { border-left: 0; border-top: 1px solid #e2e8f0; min-height: 0;
-    justify-content: flex-start; padding: 12px 0 0; }
+    align-items: flex-start; padding: 12px 0 0; }
+}
+
+.viewButton {
+  justify-self: start;
+  padding: 4px 0;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  color: #64748b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
+.versionContents {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.versionSettings {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+
+  dt { color: #475569; font-size: 12px; }
+  dd { margin: 2px 0 0; }
+}
+
+.versionHints {
+  display: grid;
+  gap: 10px;
+  padding-left: 24px;
+  margin: 0;
+  p { margin: 4px 0 0; white-space: pre-wrap; }
 }

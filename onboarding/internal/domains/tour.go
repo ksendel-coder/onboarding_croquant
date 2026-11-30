@@ -14,6 +14,7 @@ type TourDomain struct {
 }
 
 type TourDomainInterface interface {
+	PreviewVersion(ctx context.Context, tourId, versionId uuid.UUID) (*Tour, error)
 	Create(
 		ctx context.Context,
 		appId uuid.UUID,
@@ -65,6 +66,7 @@ type TourDomainInterface interface {
 }
 
 type TourRepositoryInterface interface {
+	PreviewVersion(ctx context.Context, tourId, versionId uuid.UUID) (*Tour, error)
 	CreateWithDraft(
 		ctx context.Context,
 		t *Tour,
@@ -311,4 +313,11 @@ func (td *TourDomain) Preview(ctx context.Context, tourId uuid.UUID) (*Tour, err
 		return nil, logicErr(ErrTourNotFound, "tour preview", http.StatusBadRequest)
 	}
 	return td.tours.Preview(ctx, tourId)
+}
+
+func (td *TourDomain) PreviewVersion(ctx context.Context, tourId, versionId uuid.UUID) (*Tour, error) {
+	if tourId == uuid.Nil || versionId == uuid.Nil {
+		return nil, logicErr(ErrVersionNotFound, "tour version preview", http.StatusBadRequest)
+	}
+	return td.tours.PreviewVersion(ctx, tourId, versionId)
 }

@@ -1,5 +1,5 @@
 import { api } from "./api";
-import type { App, AppThemePatch, CreateHintRequest, CreateTourRequest, Hint, HintPatchRequest, RestoreTourVersionResult, TourAnalytics, TourListItem, TourPreviewResponse, TourSettingsPatchRequest, TourVersionHistoryItem, UpdateTourMetaRequest } from "../Types";
+import type { App, AppThemePatch, CreateHintRequest, CreateTourRequest, Hint, HintPatchRequest, RestoreTourVersionResult, TourAnalytics, TourListItem, TourPreviewResponse, TourSettingsPatchRequest, TourVersionHistoryItem, TourVersionStatus, UpdateTourMetaRequest } from "../Types";
 
 export const onboardingAPI = {
   getApps: () => api.get<App[]>("/apps").then((res) => res.data),
@@ -48,6 +48,12 @@ export const onboardingAPI = {
 
   
   
+  getTourVersionPreview: (tourId: string, versionId: string, signal?: AbortSignal) =>
+    api.get<TourPreviewResponse<TourVersionStatus>>(`/tours/${tourId}/preview`, {
+      params: { version_id: versionId },
+      signal,
+    }).then((response) => response.data),
+
   getTourVersions: (tourId: string) =>
     api.get<TourVersionHistoryItem[]>(`/tours/${tourId}/versions`).then((response) => response.data),
 
