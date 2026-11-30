@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { onboardingAPI } from "../../../../Api/onboarding";
 import type { App } from "../../../../Types";
 import styles from "./Profile.module.scss";
@@ -72,9 +73,14 @@ export function AppOrigins({ app, onSaved }: { app: App; onSaved: (app: App) => 
       />
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {saved && <p role="status" className={styles.success}>Адреса сохранены.</p>}
-      <button type="submit" className={styles.primary} disabled={saving || edited === undefined}>
-        {saving ? "Сохранение…" : "Сохранить адреса"}
-      </button>
+      <div className={styles.integrationActions}>
+        <button type="submit" className={styles.primary} disabled={saving || edited === undefined}>
+          {saving ? "Сохранение…" : "Сохранить адреса"}
+        </button>
+        <Link className={styles.testLink} to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>
+          Открыть тестовый сайт
+        </Link>
+      </div>
     </form>
   );
 }

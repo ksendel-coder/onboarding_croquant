@@ -95,7 +95,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 8px;
+
+  .primary { margin-top: 0; }
 }
 .copyStatus {
   margin: 10px 0 0;
@@ -185,17 +187,17 @@
 }
 
 .deleteToggle {
-  padding: 8px 0;
-  border: 0;
+  padding: 10px 15px;
+  border: 1px solid #dc2626;
+  border-radius: 9px;
   background: transparent;
-  color: #b91c1c;
+  color: #dc2626;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
-  &:hover { text-decoration: underline; }
+  &:hover { background: #fef2f2; }
 }
-
 .deleteAccount {
   margin-top: 16px;
 

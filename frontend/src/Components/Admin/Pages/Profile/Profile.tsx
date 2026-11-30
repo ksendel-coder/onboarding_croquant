@@ -138,7 +138,7 @@ export function Profile() {
               <button type="button" className={styles.deleteToggle}
                 aria-expanded={showDeleteAccount} aria-controls="delete-account-panel"
                 onClick={() => setShowDeleteAccount((open) => !open)}>
-                Удаление аккаунта
+                Удалить аккаунт
               </button>
             </div>
           </form>
@@ -190,13 +190,6 @@ export function Profile() {
               queryClient.setQueryData<typeof apps>(appsKey, (current) =>
                 current?.map((item) => item.id === updated.id ? updated : item));
             }} />
-          )}
-          {app && (
-            <div className={styles.integrationActions}>
-              <Link className={styles.testLink} to={`/widget-test?app_key=${encodeURIComponent(app.public_key)}`}>
-                Открыть тестовый сайт
-              </Link>
-            </div>
           )}
           {app && (
             <>
