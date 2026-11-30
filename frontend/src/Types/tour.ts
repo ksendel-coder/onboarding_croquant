@@ -138,3 +138,22 @@ export function validateAndSerializeTourSettings(
     audience_only_new: form.onlyNew,
   };
 }
+
+export type TourVersionStatus = "draft" | "published" | "archived";
+
+export interface TourVersionHistoryItem {
+  id: string;
+  version: number;
+  status: TourVersionStatus;
+  steps_count: number;
+  created_at: string;
+  published_at: string | null;
+}
+
+export interface RestoreTourVersionResult {
+  tour_id: string;
+  restored_from_version_id: string;
+  draft_version_id: string;
+  draft_version: number;
+  steps_count: number;
+}

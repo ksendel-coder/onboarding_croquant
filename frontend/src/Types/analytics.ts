@@ -1,10 +1,3 @@
-export interface TourVersionHistoryItem {
-  id: string;
-  version: number;
-  status: "draft" | "published" | "archived";
-  published_at?: string | null;
-}
-
 export interface StepAnalytics {
   hint_id: string;
   step: number;
