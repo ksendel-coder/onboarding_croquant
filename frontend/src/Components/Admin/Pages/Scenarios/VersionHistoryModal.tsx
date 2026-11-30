@@ -157,7 +157,6 @@ export function VersionHistoryModal({ tourId, tourTitle, onClose }: Props) {
                     </button>
                     <span className={styles.uuid} title={item.id}>{item.id}</span>
                   </div>
-                  <span className={styles.steps}>Шагов: {item.steps_count}</span>
                 </div>
                 <div className={styles.action}>
                   {item.status === "published" ? (
