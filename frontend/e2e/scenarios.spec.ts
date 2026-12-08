@@ -30,6 +30,60 @@ test("registration rejects mismatched passwords and accepts a corrected form", a
   await expect(page.getByRole("button", { name: /Создать сценарий/ })).toBeVisible();
 });
 
+test("previews draft hints on two pages of a connected external site without recording events", async ({ page, baseURL }) => {
+  await fillRegistration(page);
+  await register(page);
+
+  const site = "http://localhost:5191";
+  const token = await page.evaluate(() => sessionStorage.getItem("admin_token"));
+  const headers = { Authorization: `Bearer ${token}` };
+  const app = await page.request.post("/v1/apps", {
+    headers, data: { name: "External site", allowed_origins: [site] },
+  });
+  expect(app.ok()).toBe(true);
+  const { id: appId, public_key: appKey } = await app.json();
+  const tour = await page.request.post(`/v1/tours?appId=${appId}`, {
+    headers, data: { title: "External preview", enabled: true, priority: 1, target_path: "/home" },
+  });
+  expect(tour.ok()).toBe(true);
+  const { id: tourId } = await tour.json();
+  for (const [path, title] of [["/home", "Приветствие"], ["/profile", "Профиль"]]) {
+    const hint = await page.request.post(`/v1/tours/${tourId}/hints`, {
+      headers, data: { title, content: "Шаг черновика", selector: "#target", page_path: path, placement: "bottom" },
+    });
+    expect(hint.ok()).toBe(true);
+  }
+
+  const runtimeRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === "/v1/events" || path === "/v1/resolve") runtimeRequests.push(path);
+  });
+  const widget = await page.request.get("/onboarding-widget.js");
+  expect(widget.ok()).toBe(true);
+  await page.route(`${baseURL}/onboarding-widget.js`, (route) => route.fulfill({ response: widget }));
+  await page.route(`${site}/**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    return route.fulfill({ contentType: "text/html; charset=utf-8", body: `
+      <h1 id="target">${pathname === "/profile" ? "Страница профиля" : "Главная страница"}</h1>
+      <script type="module">
+        import { mountOnboardingWidget } from "${baseURL}/onboarding-widget.js";
+        mountOnboardingWidget({ appKey: "${appKey}", apiUrl: "${baseURL}/v1" });
+      </script>` });
+  });
+
+  await page.goto(`/admin/scenarios/${tourId}/preview`);
+  const frame = page.frameLocator('iframe[title="Предпросмотр сайта"]');
+  await expect(frame.getByRole("heading", { name: "Главная страница" })).toBeVisible();
+  await expect(frame.getByRole("heading", { name: "Приветствие" })).toBeVisible();
+  await frame.getByRole("button", { name: "Далее" }).click();
+  await expect(frame.getByRole("heading", { name: "Страница профиля" })).toBeVisible();
+  await expect(frame.getByRole("heading", { name: "Профиль", exact: true })).toBeVisible();
+  await frame.getByRole("button", { name: "Завершить" }).click();
+  await expect(frame.getByRole("heading", { name: "Профиль", exact: true })).toBeHidden();
+  expect(runtimeRequests).toEqual([]);
+});
+
 test("edits a draft, publishes two versions, and restores the archived version", async ({ page }) => {
   await fillRegistration(page);
   await register(page);

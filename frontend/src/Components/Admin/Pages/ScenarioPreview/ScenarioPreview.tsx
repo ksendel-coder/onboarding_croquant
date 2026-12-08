@@ -7,8 +7,17 @@ import { Hint } from "../../../Onboarding/Hint";
 import { WidgetTestHome } from "../../../WidgetTest/WidgetTestHome";
 import { WidgetTestProfile } from "../../../WidgetTest/WidgetTestProfile";
 import { widgetTestPreviewPath } from "../../../WidgetTest/previewPath";
+import { ExternalPreview } from "./ExternalPreview";
 import siteStyles from "../../../WidgetTest/WidgetTest.module.scss";
 import styles from "./ScenarioPreview.module.scss";
+
+function parseURL(value: string, base?: string) {
+  try {
+    return new URL(value, base);
+  } catch {
+    return null;
+  }
+}
 
 function errorText(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -32,6 +41,7 @@ export function ScenarioPreview() {
   const [stepIndex, setStepIndex] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [startedTourId, setStartedTourId] = useState<string>();
+  const [selectedOrigin, setSelectedOrigin] = useState<string>();
 
   const query = useQuery({
     queryKey: ["tour-preview", tourId],
@@ -47,7 +57,7 @@ export function ScenarioPreview() {
       const apps = await onboardingAPI.getApps();
       for (const app of apps) {
         const tours = await onboardingAPI.getTours(app.id);
-        if (tours?.some((tour) => tour.id === tourId)) return app.theme ?? null;
+        if (tours?.some((tour) => tour.id === tourId)) return app;
       }
       return null;
     },
@@ -62,11 +72,21 @@ export function ScenarioPreview() {
   const stepPath = hints.slice(0, currentIndex + 1).findLast((hint) => hint.page_path)?.page_path;
   const pagePath = startedTourId === tourId ? stepPath ?? scenarioPath : scenarioPath;
   const testPath = widgetTestPreviewPath(pagePath);
+  const externalOrigins = (appThemeQuery.data?.allowed_origins ?? []).flatMap((address) => {
+    const url = parseURL(address);
+    return url && /^https?:$/.test(url.protocol) && url.origin !== window.location.origin ? [url.origin] : [];
+  });
+  const origin = selectedOrigin ?? externalOrigins[0] ?? "";
+  const externalPage = origin && pagePath?.startsWith("/") ? parseURL(pagePath, origin) : null;
+  const page = externalPage?.origin === origin ? externalPage : null;
   const ready = query.data?.preview === true && hints.length > 0;
   const started = startedTourId !== undefined && startedTourId === tourId;
+  const triggerSettings = useMemo(() => trigger ? { trigger_type: trigger, trigger_config: config ?? null } : undefined,
+    [trigger, config]);
+  const start = () => setStartedTourId(tourId);
 
   useEffect(() => {
-    if (!ready || started || trigger === "manual") return;
+    if (!ready || started || trigger === "manual" || origin || appThemeQuery.isPending) return;
 
     const listeners = new AbortController();
     const options = { passive: true, signal: listeners.signal };
@@ -116,7 +136,7 @@ export function ScenarioPreview() {
       window.clearTimeout(timer);
       listeners.abort();
     };
-  }, [ready, started, trigger, config, tourId]);
+  }, [ready, started, trigger, config, tourId, origin, appThemeQuery.isPending]);
 
   const close = () => { navigate("/admin/scenarios"); };
 
@@ -160,16 +180,34 @@ export function ScenarioPreview() {
   return (
     <div className={styles.page}>
       <button type="button" className={styles.page__back} onClick={close} data-preview-control="true">← Назад к сценариям</button>
-      <div className={siteStyles.site} data-preview-content="true" onClickCapture={(event) => {
+      {externalOrigins.length > 0 && (
+        <label className={styles.siteChoice}>Сайт для предпросмотра
+          <select value={origin} onChange={(event) => {
+            setSelectedOrigin(event.target.value);
+            setStepIndex(0);
+            setStartedTourId(undefined);
+            setIsFinished(false);
+          }}>
+            {externalOrigins.map((address) => <option key={address} value={address}>{address}</option>)}
+            <option value="">Тестовый сайт</option>
+          </select>
+        </label>
+      )}
+      {page ? (
+        <ExternalPreview key={page.href} page={page} hint={started && !isFinished ? currentHint : undefined}
+          index={currentIndex} total={hints.length} theme={appThemeQuery.data?.theme}
+          trigger={ready && !started && trigger !== "manual" ? triggerSettings : undefined}
+          onStart={start} onNext={handleNext} onClose={handleSkip} />
+      ) : <div className={siteStyles.site} data-preview-content="true" onClickCapture={(event) => {
         if (event.target instanceof Element && event.target.closest("a")) event.preventDefault();
       }}>
         {testPath === "/widget-test" && <WidgetTestHome />}
         {testPath === "/widget-test/profile" && <WidgetTestProfile />}
         {!testPath && <p role="status">Страница {pagePath} недоступна на тестовом сайте.</p>}
-      </div>
+      </div>}
 
       {hints.length === 0 && <p>В сценарии пока нет шагов.</p>}
-      {ready && trigger === "scroll_depth" && (
+      {ready && !page && trigger === "scroll_depth" && (
         <div className={styles.page__scrollSpace} aria-hidden="true" />
       )}
       {ready && !started && trigger === "manual" && (
@@ -178,10 +216,10 @@ export function ScenarioPreview() {
         </button>
       )}
 
-      {ready && started && currentHint && !isFinished && (
+      {ready && !page && started && currentHint && !isFinished && (
         <Hint key={currentHint.id} hint={currentHint} index={currentIndex} total={hints.length} onNext={handleNext}
               onMissingTarget={handleNext}
-              onClose={handleSkip} busy={false} preview theme={appThemeQuery.data ?? undefined}
+              onClose={handleSkip} busy={false} preview theme={appThemeQuery.data?.theme}
         />
       )}
     </div>

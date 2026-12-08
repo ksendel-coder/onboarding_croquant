@@ -357,6 +357,53 @@ function positionHint(panel, spotlight, hint, rect) {
 }
 
 export function mountOnboardingWidget({ appKey, apiUrl }) {
+  const studioOrigin = new URL(import.meta.url).origin;
+  if (window.parent !== window &&
+      new URLSearchParams(location.search).has("croquant-preview") &&
+      document.referrer && new URL(document.referrer).origin === studioOrigin) {
+    return connectPreview(studioOrigin);
+  }
+  return mountWidget({ appKey, apiUrl });
+}
+
+function connectPreview(studioOrigin) {
+  const controller = new AbortController();
+  let stopHint;
+  let triggerController;
+  const send = (action, requestId) => window.parent.postMessage({
+    type: "croquant-preview-result", action, requestId,
+  }, studioOrigin);
+
+  function clear() {
+    stopHint?.();
+    triggerController?.abort();
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.origin !== studioOrigin ||
+        event.data?.type !== "croquant-preview-command") return;
+    const { hint, index, total, theme, trigger, requestId } = event.data;
+    clear();
+    if (hint && typeof hint.selector === "string") {
+      stopHint = mountWidget({ preview: { hint, index, total, theme,
+        send: (action) => send(action, requestId),
+      } });
+    } else if (trigger) {
+      triggerController = new AbortController();
+      const { signal } = triggerController;
+      void waitForTrigger(trigger, signal, () => {}).then(() => {
+        if (!signal.aborted) send("start", requestId);
+      }).catch(() => {});
+    }
+  }, { signal: controller.signal });
+  send("ready");
+  return () => {
+    controller.abort();
+    clear();
+  };
+}
+
+function mountWidget({ appKey, apiUrl, preview }) {
   const controller = new AbortController();
   const { signal } = controller;
   const host = createElement("croquant-onboarding");
@@ -403,6 +450,7 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   function post(type, hintId) {
+    if (preview) return;
     return sendEvent(apiUrl, appKey, makeEvent(result, type, hintId), signal);
   }
 
@@ -436,6 +484,11 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   async function advance(type = "hint_completed") {
+    if (preview) {
+      destroy();
+      preview.send("next");
+      return;
+    }
     await post(type, hints[index].id);
     if (index === hints.length - 1) {
       await post("tour_completed");
@@ -447,13 +500,18 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   async function dismiss() {
+    if (preview) {
+      destroy();
+      preview.send("close");
+      return;
+    }
     await post("tour_dismissed");
     destroy();
   }
 
   function renderHint() {
     cancelTargetTimeout();
-    const destination = getStepDestination(hints, index);
+    const destination = preview ? null : getStepDestination(hints, index);
     if (destination) {
       window.location.assign(destination.href);
       destroy();
@@ -470,11 +528,13 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
     close.setAttribute("aria-label", "Закрыть подсказку");
     close.addEventListener("click", () => void run(dismiss, "Не удалось закрыть сценарий."));
 
-    const next = createElement("button", index === hints.length - 1 ? "Завершить" : "Далее", "next");
+    const stepNumber = preview ? preview.index + 1 : index + 1;
+    const stepCount = preview ? preview.total : hints.length;
+    const next = createElement("button", stepNumber === stepCount ? "Завершить" : "Далее", "next");
     next.addEventListener("click", () => void run(advance, "Не удалось перейти к следующему шагу."));
 
     const header = createElement("header");
-    header.append(createElement("h3", hint.title), createElement("span", `${index + 1}/${hints.length}`));
+    header.append(createElement("h3", hint.title), createElement("span", `${stepNumber}/${stepCount}`));
     close.disabled = next.disabled = true;
     panel.append(close, header, createElement("p", hint.content), next);
     content.replaceChildren(spotlight, panel);
@@ -536,6 +596,11 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   async function load() {
+    if (preview) {
+      hints = [preview.hint];
+      setWidgetTheme(host, preview.theme);
+      return;
+    }
     if (!result) {
       let resolved = await resolveTour(apiUrl, appKey, signal, startVersionId);
       while (resolved?.awaiting_trigger) {

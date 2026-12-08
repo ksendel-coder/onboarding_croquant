@@ -32,3 +32,27 @@
     top: 80px;
   }
 }
+
+.siteChoice,
+.external {
+  display: grid;
+  gap: 12px;
+  padding: 18px 24px;
+}
+
+.siteChoice {
+  justify-items: start;
+  padding-right: 230px;
+
+  select {
+    max-width: 100%;
+    padding: 8px;
+  }
+}
+
+.external iframe {
+  width: 100%;
+  min-height: 75vh;
+  border: 1px solid #d5deef;
+  border-radius: 10px;
+}
