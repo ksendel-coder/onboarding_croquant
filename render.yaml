@@ -5,6 +5,7 @@ services:
     plan: free
     region: frankfurt
     dockerfilePath: ./deploy/Dockerfile.render
+    autoDeployTrigger: checksPass
     healthCheckPath: /v1/health
     envVars:
       - key: ONBOARDING_POSTGRES_DSN
