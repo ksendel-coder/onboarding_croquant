@@ -30,7 +30,7 @@ test("registration rejects mismatched passwords and accepts a corrected form", a
   await expect(page.getByRole("button", { name: /Создать сценарий/ })).toBeVisible();
 });
 
-test("previews draft hints on two pages of a connected external site without recording events", async ({ page, baseURL }) => {
+test("picks an element and previews two pages of a connected site without recording events", async ({ page, baseURL }) => {
   await fillRegistration(page);
   await register(page);
 
@@ -72,8 +72,19 @@ test("previews draft hints on two pages of a connected external site without rec
       </script>` });
   });
 
+  await page.goto(`/admin/scenarios/${tourId}/edit`);
+  await page.getByLabel(/Путь страницы шага/).fill("/profile");
+  await page.getByRole("button", { name: "Выбрать", exact: true }).click();
+  const picker = page.frameLocator('iframe[title="Выбор DOM-элемента"]');
+  await picker.getByRole("heading", { name: "Страница профиля" }).click();
+  await expect(page.getByLabel("Элемент сайта")).toHaveValue("#target");
+  await expect(page.getByTitle("Выбор DOM-элемента")).toHaveCount(0);
+
   await page.goto(`/admin/scenarios/${tourId}/preview`);
   const frame = page.frameLocator('iframe[title="Предпросмотр сайта"]');
+  await expect(page.getByRole("button", { name: /Назад к сценариям/ })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Сайт для предпросмотра" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Открыть страницу в новой вкладке" })).toHaveCount(0);
   await expect(frame.getByRole("heading", { name: "Главная страница" })).toBeVisible();
   await expect(frame.getByRole("heading", { name: "Приветствие" })).toBeVisible();
   await frame.getByRole("button", { name: "Далее" }).click();

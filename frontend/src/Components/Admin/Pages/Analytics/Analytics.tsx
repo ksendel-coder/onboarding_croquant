@@ -6,7 +6,9 @@ import type { AnalyticsPeriod, TourAnalytics } from "../../../../Types";
 import styles from "./Analytics.module.scss";
 
 const trendDescription = "Последние 7 дней по сравнению с предыдущими 7 днями";
-const conversionDescription = "Сравнение конверсии за последние 7 дней со средней конверсией за предыдущие 7 дней";
+const conversionDescription = "Доля увидевших финальную подсказку за последние 7 дней по сравнению с предыдущими 7 днями";
+const finalStepRate = (counts: Pick<AnalyticsPeriod, "unique_started" | "reached_final_step">) =>
+  counts.unique_started > 0 ? 100 * counts.reached_final_step / counts.unique_started : 0;
 
 function trend(current: number, previous: number, available: boolean, fallback: { note: string; description: string }) {
   if (!available || previous === 0) {
@@ -33,8 +35,10 @@ function sumPeriod(rows: { analytics: TourAnalytics }[], period: "recent" | "pre
       started: total.started + counts.started,
       completed: total.completed + counts.completed,
       dismissed: total.dismissed + counts.dismissed,
+      unique_started: total.unique_started + counts.unique_started,
+      reached_final_step: total.reached_final_step + counts.reached_final_step,
     } : total;
-  }, { started: 0, completed: 0, dismissed: 0 });
+  }, { started: 0, completed: 0, dismissed: 0, unique_started: 0, reached_final_step: 0 });
 }
 
 export function Analytics() {
@@ -59,17 +63,19 @@ export function Analytics() {
   const started = rows.reduce((total, row) => total + row.analytics.started, 0);
   const completed = rows.reduce((total, row) => total + row.analytics.completed, 0);
   const dismissed = rows.reduce((total, row) => total + row.analytics.dismissed, 0);
-  const completionRate = started > 0 ? (100 * completed) / started : 0;
+  const uniqueStarted = rows.reduce((total, row) => total + row.analytics.unique_started, 0);
+  const reachedFinal = rows.reduce((total, row) => total + row.analytics.reached_final_step, 0);
+  const reachRate = finalStepRate({ unique_started: uniqueStarted, reached_final_step: reachedFinal });
   const recent = sumPeriod(rows, "recent");
   const previous = sumPeriod(rows, "previous");
   const hasPeriods = rows.every(({ analytics }) => analytics.recent && analytics.previous);
   const canCompare = !hasMissingReports && hasPeriods;
-  const compareWeeks = canCompare && recent.started > 0 && previous.started > 0;
-  const activeReports = rows.filter(({ analytics }) => analytics.started > 0);
-  const averageRate = activeReports.reduce((total, { analytics }) => total + analytics.completion_rate, 0) / Math.max(1, activeReports.length);
+  const compareWeeks = canCompare && recent.unique_started > 0 && previous.unique_started > 0;
+  const activeReports = rows.filter(({ analytics }) => analytics.unique_started > 0);
+  const averageRate = activeReports.reduce((total, { analytics }) => total + finalStepRate(analytics), 0) / Math.max(1, activeReports.length);
   const conversionDifference = compareWeeks
-    ? (recent.completed / recent.started - previous.completed / previous.started) * 100
-    : completionRate - averageRate;
+    ? finalStepRate(recent) - finalStepRate(previous)
+    : reachRate - averageRate;
   const metrics: { label: string; value: string; note: string; description?: string; emphasis?: boolean }[] = [
     {
       label: "ВСЕГО ЗАПУСКОВ",
@@ -83,9 +89,9 @@ export function Analytics() {
       ...trend(recent.dismissed, previous.dismissed, canCompare, share(dismissed, started, "Доля пропусков от всех запусков")),
     },
     {
-      label: "COMPLETION RATE",
-      value: `${completionRate.toFixed(1)}%`,
-      note: !started ? "Пока нет запусков" : Math.abs(conversionDifference) < 0.05 ? "На уровне среднего"
+      label: "ДОШЛИ ДО ФИНАЛЬНОГО ШАГА",
+      value: `${reachRate.toFixed(1)}%`,
+      note: !uniqueStarted ? "Пока нет запусков" : Math.abs(conversionDifference) < 0.05 ? "На уровне среднего"
         : conversionDifference > 0 ? "Выше среднего" : "Ниже среднего",
       description: compareWeeks ? conversionDescription : "Сравнение со средним показателем по сценариям с запусками в сводке",
       emphasis: true,
@@ -127,7 +133,7 @@ export function Analytics() {
                   <th>ЗАПУСКИ</th>
                   <th>ЗАВЕРШИЛИ</th>
                   <th>ПРОПУСТИЛИ</th>
-                  <th>COMPLETION RATE</th>
+                  <th>ДОШЛИ ДО ФИНАЛЬНОГО ШАГА</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,7 +152,7 @@ export function Analytics() {
                           <td>{report.data.analytics.started.toLocaleString("ru-RU")}</td>
                           <td>{report.data.analytics.completed.toLocaleString("ru-RU")}</td>
                           <td>{report.data.analytics.dismissed.toLocaleString("ru-RU")}</td>
-                          <td className={styles.page__metrics__success}>{report.data.analytics.completion_rate.toFixed(1)}%</td>
+                          <td className={styles.page__metrics__success}>{finalStepRate(report.data.analytics).toFixed(1)}%</td>
                         </>
                       ) : (
                         <td colSpan={5}>Не удалось загрузить статистику.</td>

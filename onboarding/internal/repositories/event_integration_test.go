@@ -246,8 +246,8 @@ func TestEventRepositoryLifecycleIntegration(t *testing.T) {
 	assert.Equal(t, 1, analytics.Completed)
 	assert.Equal(t, 1, analytics.Dismissed)
 	assert.Equal(t, 50.0, analytics.CompletionRate)
-	assert.Equal(t, domains.AnalyticsPeriod{Started: 1, Completed: 1}, analytics.Recent)
-	assert.Equal(t, domains.AnalyticsPeriod{Started: 1, Dismissed: 1}, analytics.Previous)
+	assert.Equal(t, domains.AnalyticsPeriod{Started: 1, Completed: 1, UniqueStarted: 1, ReachedFinalStep: 1}, analytics.Recent)
+	assert.Equal(t, domains.AnalyticsPeriod{Started: 1, Dismissed: 1, UniqueStarted: 1}, analytics.Previous)
 	require.Len(t, analytics.Steps, 2)
 	assert.Equal(t, domains.StepAnalytics{
 		HintId: firstHintId, Step: 1, Title: "First", Shown: 2, Completed: 1, DropOff: 1, NotCompleted: 1,

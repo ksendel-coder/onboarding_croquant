@@ -201,7 +201,8 @@ export function ScenarioSteps({ editor, targetPath }: { editor: Editor; targetPa
               </button>
             </form>
           </section>
-          <DomPicker active={isPicking} pagePath={stepForm.page_path?.trim() || targetPath} onSelect={pick} onCancel={() => setIsPicking(false)} />
+          <DomPicker active={isPicking} appId={editor.tourQuery.data?.app_id} pagePath={stepForm.page_path?.trim() || targetPath}
+            onSelect={pick} onCancel={() => setIsPicking(false)} />
         </div>
   );
 }

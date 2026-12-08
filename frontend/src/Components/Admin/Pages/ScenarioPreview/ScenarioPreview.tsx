@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import { onboardingAPI } from "../../../../Api/onboarding";
+import { connectedSiteOrigin, connectedSitePage } from "../../../../Utils/connectedSite";
 import { Hint } from "../../../Onboarding/Hint";
 import { WidgetTestHome } from "../../../WidgetTest/WidgetTestHome";
 import { WidgetTestProfile } from "../../../WidgetTest/WidgetTestProfile";
@@ -10,14 +11,6 @@ import { widgetTestPreviewPath } from "../../../WidgetTest/previewPath";
 import { ExternalPreview } from "./ExternalPreview";
 import siteStyles from "../../../WidgetTest/WidgetTest.module.scss";
 import styles from "./ScenarioPreview.module.scss";
-
-function parseURL(value: string, base?: string) {
-  try {
-    return new URL(value, base);
-  } catch {
-    return null;
-  }
-}
 
 function errorText(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -41,7 +34,6 @@ export function ScenarioPreview() {
   const [stepIndex, setStepIndex] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [startedTourId, setStartedTourId] = useState<string>();
-  const [selectedOrigin, setSelectedOrigin] = useState<string>();
 
   const query = useQuery({
     queryKey: ["tour-preview", tourId],
@@ -72,13 +64,10 @@ export function ScenarioPreview() {
   const stepPath = hints.slice(0, currentIndex + 1).findLast((hint) => hint.page_path)?.page_path;
   const pagePath = startedTourId === tourId ? stepPath ?? scenarioPath : scenarioPath;
   const testPath = widgetTestPreviewPath(pagePath);
-  const externalOrigins = (appThemeQuery.data?.allowed_origins ?? []).flatMap((address) => {
-    const url = parseURL(address);
-    return url && /^https?:$/.test(url.protocol) && url.origin !== window.location.origin ? [url.origin] : [];
-  });
-  const origin = selectedOrigin ?? externalOrigins[0] ?? "";
-  const externalPage = origin && pagePath?.startsWith("/") ? parseURL(pagePath, origin) : null;
-  const page = externalPage?.origin === origin ? externalPage : null;
+  const origin = scenarioPath && widgetTestPreviewPath(scenarioPath)
+    ? undefined
+    : connectedSiteOrigin(appThemeQuery.data?.allowed_origins);
+  const page = connectedSitePage(origin, pagePath);
   const ready = query.data?.preview === true && hints.length > 0;
   const started = startedTourId !== undefined && startedTourId === tourId;
   const triggerSettings = useMemo(() => trigger ? { trigger_type: trigger, trigger_config: config ?? null } : undefined,
@@ -180,19 +169,6 @@ export function ScenarioPreview() {
   return (
     <div className={styles.page}>
       <button type="button" className={styles.page__back} onClick={close} data-preview-control="true">← Назад к сценариям</button>
-      {externalOrigins.length > 0 && (
-        <label className={styles.siteChoice}>Сайт для предпросмотра
-          <select value={origin} onChange={(event) => {
-            setSelectedOrigin(event.target.value);
-            setStepIndex(0);
-            setStartedTourId(undefined);
-            setIsFinished(false);
-          }}>
-            {externalOrigins.map((address) => <option key={address} value={address}>{address}</option>)}
-            <option value="">Тестовый сайт</option>
-          </select>
-        </label>
-      )}
       {page ? (
         <ExternalPreview key={page.href} page={page} hint={started && !isFinished ? currentHint : undefined}
           index={currentIndex} total={hints.length} theme={appThemeQuery.data?.theme}

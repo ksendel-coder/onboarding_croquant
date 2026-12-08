@@ -283,16 +283,21 @@ func (r *EventRepository) Analytics(
 	}
 
 	err := r.pool.QueryRow(ctx, `
-		WITH attempts AS (
+		WITH final_hint AS (
+			SELECT id FROM hints WHERE tour_version_id=$2 ORDER BY step DESC LIMIT 1
+		), attempts AS (
 			SELECT
+				subject_id,
 				BOOL_OR(event_type = 'tour_started') AS started,
 				MIN(received_at) FILTER (WHERE event_type = 'tour_started') AS started_at,
 				BOOL_OR(event_type = 'tour_completed') AS finished,
 				BOOL_OR(event_type = 'hint_completed') AS completed_step,
-				BOOL_OR(event_type = 'tour_dismissed') AS dismissed
+				BOOL_OR(event_type = 'tour_dismissed') AS dismissed,
+				BOOL_OR(event_type = 'hint_shown') AS final_shown
 			FROM tour_events
 			WHERE tour_id=$1 AND tour_version_id=$2
-				AND event_type IN ('tour_started', 'tour_completed', 'hint_completed', 'tour_dismissed')
+				AND (event_type IN ('tour_started', 'tour_completed', 'hint_completed', 'tour_dismissed')
+					OR (event_type = 'hint_shown' AND hint_id = (SELECT id FROM final_hint)))
 			GROUP BY subject_id, attempt_id
 		), periods AS (
 			SELECT *, CASE
@@ -310,13 +315,22 @@ func (r *EventRepository) Analytics(
 			COUNT(*) FILTER (WHERE period = 'recent' AND dismissed),
 			COUNT(*) FILTER (WHERE period = 'previous'),
 			COUNT(*) FILTER (WHERE period = 'previous' AND finished AND completed_step),
-			COUNT(*) FILTER (WHERE period = 'previous' AND dismissed)
+			COUNT(*) FILTER (WHERE period = 'previous' AND dismissed),
+			COUNT(DISTINCT subject_id) FILTER (WHERE started),
+			COUNT(DISTINCT subject_id) FILTER (WHERE started AND final_shown),
+			COUNT(DISTINCT subject_id) FILTER (WHERE period = 'recent'),
+			COUNT(DISTINCT subject_id) FILTER (WHERE period = 'recent' AND final_shown),
+			COUNT(DISTINCT subject_id) FILTER (WHERE period = 'previous'),
+			COUNT(DISTINCT subject_id) FILTER (WHERE period = 'previous' AND final_shown)
 		FROM periods`,
 		tourId,
 		versionId,
 	).Scan(&result.Started, &result.Completed, &result.Dismissed,
 		&result.Recent.Started, &result.Recent.Completed, &result.Recent.Dismissed,
-		&result.Previous.Started, &result.Previous.Completed, &result.Previous.Dismissed)
+		&result.Previous.Started, &result.Previous.Completed, &result.Previous.Dismissed,
+		&result.UniqueStarted, &result.ReachedFinalStep,
+		&result.Recent.UniqueStarted, &result.Recent.ReachedFinalStep,
+		&result.Previous.UniqueStarted, &result.Previous.ReachedFinalStep)
 	if err != nil {
 		return nil, err
 	}

@@ -59,7 +59,6 @@ export function ExternalPreview({ page, hint, theme, index, total, trigger, onSt
 
   return (
     <section className={styles.external}>
-      <a href={page.href} target="_blank" rel="noopener noreferrer">Открыть страницу в новой вкладке</a>
       {timedOut && !connected && (
         <p role="status">Предпросмотр не подключился. Проверьте код виджета на этой странице и разрешение на встраивание сайта.</p>
       )}
