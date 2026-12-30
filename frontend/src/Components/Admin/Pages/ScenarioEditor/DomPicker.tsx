@@ -5,7 +5,7 @@ import { selectCurrentApp } from "../../../../Api/helpers/helpers";
 import { connectedSiteOrigin, connectedSitePage } from "../../../../Utils/connectedSite";
 import { isValidSelector, selectorForElement } from "../../../../Utils/domSelector";
 import { useAuth } from "../../../Auth/AuthContext";
-import { widgetTestPreviewPath } from "../../../WidgetTest/previewPath";
+import { widgetTestPageURL, widgetTestPreviewPath } from "../../../WidgetTest/previewPath";
 import styles from "./DomPicker.module.scss";
 
 interface DomPickerProps {
@@ -113,7 +113,7 @@ export function DomPicker({ active, appId, pagePath, onSelect, onCancel }: DomPi
           <button type="button" onClick={onCancel}>✕</button>
         </div>
         {testPath ? (
-          <iframe ref={iframeRef} src={`${testPath}?dom-picker`} title="Выбор DOM-элемента" className={styles.overlay__preview} />
+          <iframe ref={iframeRef} src={`${widgetTestPageURL(testPath)}?dom-picker`} title="Выбор DOM-элемента" className={styles.overlay__preview} />
         ) : externalPage ? (
           <ExternalPicker key={externalPage.href} page={externalPage} onSelect={onSelect} onCancel={onCancel} />
         ) : (
