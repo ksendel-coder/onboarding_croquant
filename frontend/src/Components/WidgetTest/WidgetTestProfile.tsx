@@ -19,13 +19,7 @@ export function WidgetTestProfile() {
           }}
           placeholder="Введите имя"
         />
-        <button
-          id="save-profile"
-          type="button"
-          onClick={() => setSaved(true)}
-        >
-          Сохранить
-        </button>
+        <button id="save-profile" type="button" onClick={() => setSaved(true)}>Сохранить</button>
         {saved && <p role="status">Сохранено для проверки интерфейса</p>}
       </section>
     </main>

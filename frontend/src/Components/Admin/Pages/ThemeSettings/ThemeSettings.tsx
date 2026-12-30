@@ -3,12 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { onboardingAPI } from "../../../../Api/onboarding";
 import { getOrCreateCurrentApp, selectCurrentApp } from "../../../../Api/helpers/helpers";
-import {
-  DEFAULT_APP_THEME,
-  HEX_COLOR_PATTERN,
-  type App,
-  type AppTheme,
-} from "../../../../Types";
+import { DEFAULT_APP_THEME, HEX_COLOR_PATTERN, type App, type AppTheme } from "../../../../Types";
 import { getButtonTextColor } from "../../../../Utils/themeColor";
 import { useAuth } from "../../../Auth/AuthContext";
 import styles from "./ThemeSettings.module.scss";
@@ -32,27 +27,26 @@ function readableError(error: unknown): string {
 export function ThemeSettings({ appId, disabled }: { appId?: string; disabled: boolean }) {
   const { user } = useAuth();
   const appsKey = ["apps", user?.id] as const;
+
   const appsQuery = useQuery({
     queryKey: appsKey,
     queryFn: onboardingAPI.getApps,
   });
+
   const apps = appsQuery.data ?? [];
   const currentApp = appId ? apps.find((app) => app.id === appId) : selectCurrentApp(apps);
 
   return (
     <details className={styles.settings}>
       <summary>Цвета подсказок</summary>
-      {appsQuery.isPending ? (
-        <p role="status">Загрузка палитры…</p>
+      {appsQuery.isPending ? (<p role="status">Загрузка палитры…</p>
       ) : appsQuery.isError && !appsQuery.data ? (
         <div>
           <p role="alert">Не удалось загрузить палитру.</p>
           <button type="button" onClick={() => void appsQuery.refetch()}>Повторить</button>
         </div>
-      ) : appId && !currentApp ? (
-        <p role="alert">Приложение сценария недоступно.</p>
-      ) : (
-        <ThemeEditor app={currentApp ?? null} appsKey={appsKey} disabled={disabled} />
+      ) : appId && !currentApp ? (<p role="alert">Приложение сценария недоступно.</p>
+      ) : (<ThemeEditor app={currentApp ?? null} appsKey={appsKey} disabled={disabled} />
       )}
     </details>
   );
@@ -67,11 +61,8 @@ function ThemeEditor({ app, appsKey, disabled }: {
   const [edits, setEdits] = useState<AppTheme | null>(null);
   const persisted = app?.theme ?? DEFAULT_APP_THEME;
   const draft = edits ?? persisted;
-
   const isValid = FIELDS.every(({ key }) => HEX_COLOR_PATTERN.test(draft[key]));
-  const changed = FIELDS.some(({ key }) =>
-    draft[key].toUpperCase() !== persisted[key].toUpperCase(),
-  );
+  const changed = FIELDS.some(({ key }) => draft[key].toUpperCase() !== persisted[key].toUpperCase());
   const previewColor = (key: keyof AppTheme) => HEX_COLOR_PATTERN.test(draft[key]) ? draft[key] : persisted[key];
 
   const saveMutation = useMutation({
@@ -97,6 +88,7 @@ function ThemeEditor({ app, appsKey, disabled }: {
       await queryClient.invalidateQueries({ queryKey: ["tour-app-theme"] });
     },
   });
+
   const busy = disabled || saveMutation.isPending;
 
   function updateColor(key: keyof AppTheme, value: string) {
@@ -107,7 +99,6 @@ function ThemeEditor({ app, appsKey, disabled }: {
   return (
     <>
       <p>Палитра общая для всех сценариев приложения.</p>
-
       <section className={styles.layout}>
         <div className={styles.panel}>
           <h2>Настройка палитры</h2>

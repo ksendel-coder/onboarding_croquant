@@ -4,7 +4,6 @@ Onboarding Studio — веб-платформа для создания инте
 
 - [Веб-панель Onboarding Studio на GitHub Pages](https://ksendel-coder.github.io/onboarding_croquant/)
 - [Веб-панель и API на Render](https://onboarding-studio-demo.onrender.com)
-- [MultiCinema — пример стороннего сайта с подключённым виджетом](https://ksendel-coder.github.io/MultiCinema/)
 
 ## Возможности
 

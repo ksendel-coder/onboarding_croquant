@@ -58,14 +58,12 @@ export function DomPicker({ active, appId, pagePath, onSelect, onCancel }: DomPi
 
       const handleHover = (event: MouseEvent) => {
         const target = event.target as HTMLElement;
-
         if (target.nodeType !== 1) return;
 
         clearHighlight();
 
         highlighted = target;
         oldOutline = target.style.outline;
-
         target.style.outline = "3px solid #706cf5";
       };
 
@@ -77,10 +75,8 @@ export function DomPicker({ active, appId, pagePath, onSelect, onCancel }: DomPi
         if (target.nodeType !== 1) return;
 
         const selector = selectorForElement(target);
-
         onSelect(selector);
       };
-
       doc.addEventListener("mouseover", handleHover, true);
       doc.addEventListener("click", handleClick, true);
 
