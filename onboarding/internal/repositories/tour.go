@@ -734,16 +734,16 @@ func (tr *TourRepository) RestoreVersion(
 		return nil, err
 	}
 
-	// 2. Источник - только ранее опубликованная, теперь архивная версия именно этого сценария. Архивный черновик использовать нельзя.
+	// 2. Источником может быть текущая или архивная публикация этого сценария.
 	var sourceId uuid.UUID
 	err = tx.QueryRow(ctx, `
         SELECT id FROM tour_versions
         WHERE id=$1 AND tour_id=$2
-          AND status='archived' AND published_at IS NOT NULL
+          AND status IN ('published', 'archived') AND published_at IS NOT NULL
         FOR SHARE
     `, sourceVersionId, tourId).Scan(&sourceId)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fail("archived published version not found", http.StatusNotFound)
+		return nil, fail("published version not found", http.StatusNotFound)
 	}
 	if err != nil {
 		return nil, err
@@ -819,6 +819,14 @@ func (tr *TourRepository) RestoreVersion(
 }
 
 func (tr *TourRepository) Preview(ctx context.Context, tourId uuid.UUID) (*domains.Tour, error) {
+	return tr.preview(ctx, tourId, nil)
+}
+
+func (tr *TourRepository) PreviewVersion(ctx context.Context, tourId, versionId uuid.UUID) (*domains.Tour, error) {
+	return tr.preview(ctx, tourId, &versionId)
+}
+
+func (tr *TourRepository) preview(ctx context.Context, tourId uuid.UUID, versionId *uuid.UUID) (*domains.Tour, error) {
 	fail := func(err error, status int) error {
 		return &domains.LogicError{
 			Err:   err,
@@ -864,7 +872,9 @@ func (tr *TourRepository) Preview(ctx context.Context, tourId uuid.UUID) (*domai
 		       audience_show_once, audience_max_shows, audience_only_new,
 		       trigger_config, audience_rules
 		FROM tour_versions
-		WHERE tour_id = $1 AND status = 'draft'`, tourId,
+		WHERE tour_id = $1 AND (
+			($2::uuid IS NULL AND status = 'draft') OR id = $2::uuid
+		)`, tourId, versionId,
 	).Scan(
 		&tour.VersionId, &tour.Version, &tour.Status,
 		&tour.TriggerType, &tour.TargetPath,
@@ -872,6 +882,9 @@ func (tr *TourRepository) Preview(ctx context.Context, tourId uuid.UUID) (*domai
 		&rawTriggerConfig, &rawAudienceRules,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if versionId != nil {
+			return nil, fail(domains.ErrVersionNotFound, http.StatusNotFound)
+		}
 		return nil, fail(domains.ErrNoDraft, http.StatusConflict)
 	}
 	if err != nil {

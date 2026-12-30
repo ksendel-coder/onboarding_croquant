@@ -30,5 +30,6 @@ export interface AuthContextValue {
   user: AuthUser | null;
   login: (credentials: Credentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<void>;
+  updateUser: (user: AuthUser) => void;
   logout: () => Promise<void>;
 }

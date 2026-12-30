@@ -41,7 +41,7 @@ function HeaderComponent() {
       {!isPreviewPage && (
         <div className={styles.header__account}>
           <button type="button" className={styles.header__profile} aria-label="Меню профиля" aria-haspopup="true">
-            <span className={styles.header__avatar}>{user?.email?.charAt(0).toUpperCase() ?? "A"}</span>
+            <span className={styles.header__avatar}>{`${user?.first_name?.trim().charAt(0) ?? ""}${user?.last_name?.trim().charAt(0) ?? ""}`.toUpperCase() || "?"}</span>
           </button>
 
         <div className={styles.header__dropdown}>

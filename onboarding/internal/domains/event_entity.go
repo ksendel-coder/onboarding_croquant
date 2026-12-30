@@ -42,21 +42,25 @@ type StepAnalytics struct {
 }
 
 type AnalyticsPeriod struct {
-	Started   int `json:"started"`
-	Completed int `json:"completed"`
-	Dismissed int `json:"dismissed"`
+	Started          int `json:"started"`
+	Completed        int `json:"completed"`
+	Dismissed        int `json:"dismissed"`
+	UniqueStarted    int `json:"unique_started"`
+	ReachedFinalStep int `json:"reached_final_step"`
 }
 
 type TourAnalytics struct {
-	TourId         uuid.UUID       `json:"tour_id"`
-	TourVersionId  uuid.UUID       `json:"tour_version_id"`
-	Started        int             `json:"started"`
-	Completed      int             `json:"completed"`
-	Dismissed      int             `json:"dismissed"`
-	CompletionRate float64         `json:"completion_rate"`
-	Recent         AnalyticsPeriod `json:"recent"`
-	Previous       AnalyticsPeriod `json:"previous"`
-	Steps          []StepAnalytics `json:"steps"`
+	TourId           uuid.UUID       `json:"tour_id"`
+	TourVersionId    uuid.UUID       `json:"tour_version_id"`
+	Started          int             `json:"started"`
+	Completed        int             `json:"completed"`
+	Dismissed        int             `json:"dismissed"`
+	CompletionRate   float64         `json:"completion_rate"`
+	UniqueStarted    int             `json:"unique_started"`
+	ReachedFinalStep int             `json:"reached_final_step"`
+	Recent           AnalyticsPeriod `json:"recent"`
+	Previous         AnalyticsPeriod `json:"previous"`
+	Steps            []StepAnalytics `json:"steps"`
 }
 
 type EventRepositoryInterface interface {

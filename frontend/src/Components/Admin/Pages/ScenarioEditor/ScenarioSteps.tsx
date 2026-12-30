@@ -11,7 +11,7 @@ import { SortableStep } from "./SortableStep";
 
 type Editor = ReturnType<typeof useScenarioEditor>;
 
-export function ScenarioSteps({ editor }: { editor: Editor }) {
+export function ScenarioSteps({ editor, targetPath }: { editor: Editor; targetPath: string }) {
   const { isNew, draftHints, hints, busy, draftLocked, moveHint, editDraftHint, removeDraftHint, editHint, removeHint,
           editingDraftIndex, editingHintId, stepsCount, stepForm, setStepForm, submitHint, saveHint, stepErrors, setStepErrors,
           reorderHints, isPicking, pick, setIsPicking } = editor;
@@ -186,9 +186,7 @@ export function ScenarioSteps({ editor }: { editor: Editor }) {
                     { value: "bottom", label: "Снизу" },
                     { value: "center", label: "По центру" },
                     { value: "left", label: "Слева" },
-                    { value: "right", label: "Справа" },
-                    { value: "left-top", label: "Сверху слева" },
-                    { value: "right-top", label: "Сверху справа" },
+                    { value: "right", label: "Справа" }
                     ]}
                 />
               </label>
@@ -201,7 +199,8 @@ export function ScenarioSteps({ editor }: { editor: Editor }) {
               </button>
             </form>
           </section>
-          <DomPicker active={isPicking} onSelect={pick} onCancel={() => setIsPicking(false)} />
+          <DomPicker active={isPicking} appId={editor.tourQuery.data?.app_id} pagePath={stepForm.page_path?.trim() || targetPath}
+            onSelect={pick} onCancel={() => setIsPicking(false)} />
         </div>
   );
 }

@@ -10,10 +10,12 @@ import { onboardingAPI } from "../../../../Api/onboarding";
 import { useNavigate } from "react-router-dom";
 import { Pencil } from "lucide-react";
 import { ScenarioActions } from "./ScenarioActions";
+import { VersionHistoryModal } from "./VersionHistoryModal";
 
 function ScenariosComponent() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [historyTour, setHistoryTour] = useState<{ id: string; title: string } | null>(null);
   const { data: scenarios = [], isLoading, error, refetch } = useToursQuery();
   const deleteMutation = useDeleteTourMutation();
   const navigate = useNavigate();
@@ -122,7 +124,7 @@ function ScenariosComponent() {
                   </Button>
                   <ScenarioActions
                     onPreview={() => navigate(`/admin/scenarios/${item.id}/preview`)}
-                    onPublish={() => navigate(`/admin/scenarios/${item.id}/edit`)}
+                    onHistory={() => setHistoryTour({ id: item.id, title: item.title })}
                     onDelete={() => {handleDelete(item.id)}}
                   />
                 </td>
@@ -130,6 +132,14 @@ function ScenariosComponent() {
           )))}
         </tbody>
       </table>
+      {historyTour && (
+        <VersionHistoryModal
+          key={historyTour.id}
+          tourId={historyTour.id}
+          tourTitle={historyTour.title}
+          onClose={() => setHistoryTour(null)}
+        />
+      )}
     </main>
   );
 }

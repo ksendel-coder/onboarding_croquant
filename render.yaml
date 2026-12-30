@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: onboarding-studio-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/Dockerfile.render
+    autoDeployTrigger: checksPass
+    healthCheckPath: /v1/health
+    envVars:
+      - key: ONBOARDING_POSTGRES_DSN
+        fromDatabase:
+          name: onboarding-studio-db-v2
+          property: connectionString
+
+databases:
+  - name: onboarding-studio-db-v2
+    plan: free
+    region: frankfurt
+    ipAllowList: []

@@ -62,7 +62,7 @@ function endpoint(apiUrl, path) {
   return `${apiUrl.replace(/\/$/, "")}/${path}`;
 }
 
-async function resolveTour(apiUrl, appKey, signal) {
+async function resolveTour(apiUrl, appKey, signal, startVersionId) {
   const response = await fetch(endpoint(apiUrl, "resolve"), {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-App-Key": appKey },
@@ -72,12 +72,93 @@ async function resolveTour(apiUrl, appKey, signal) {
       subject_id: getSubjectId(),
       session_id: getSessionId(),
       props: {},
+      defer_start: true,
+      start_version_id: startVersionId,
     }),
   });
 
   if (response.status === 204) return null;
   if (!response.ok) throw new Error(`Resolve failed: ${response.status}`);
   return response.json();
+}
+
+function waitForTrigger(tour, signal, registerManual) {
+  signal.throwIfAborted();
+  const config = tour.trigger_config ?? {};
+  return new Promise((resolve, reject) => {
+    const listeners = new AbortController();
+    const options = { passive: true, signal: listeners.signal };
+    let timer;
+    let observer;
+    function cleanup() {
+      clearTimeout(timer);
+      observer?.disconnect();
+      listeners.abort();
+      signal.removeEventListener("abort", abort);
+      registerManual(null);
+    }
+    function activate() {
+      cleanup();
+      resolve();
+    }
+    function abort() {
+      cleanup();
+      reject(signal.reason);
+    }
+    signal.addEventListener("abort", abort, { once: true });
+
+    switch (tour.trigger_type) {
+      case "delay":
+        timer = setTimeout(activate, config.delay_ms ?? 1000);
+        break;
+      case "scroll_depth": {
+        const check = () => {
+          const page = document.scrollingElement;
+          const maximum = page ? page.scrollHeight - page.clientHeight : 0;
+          const depth = maximum > 0 ? (page.scrollTop / maximum) * 100 : 0;
+          if (depth >= (config.scroll_depth ?? 50)) activate();
+        };
+        window.addEventListener("scroll", check, options);
+        window.addEventListener("resize", check, options);
+        check();
+        break;
+      }
+      case "inactivity": {
+        const reset = () => {
+          clearTimeout(timer);
+          if (!document.hidden) timer = setTimeout(activate, (config.inactivity_secs ?? 30) * 1000);
+        };
+        for (const event of ["pointermove", "pointerdown", "keydown", "scroll"]) {
+          window.addEventListener(event, reset, options);
+        }
+        document.addEventListener("visibilitychange", reset, options);
+        reset();
+        break;
+      }
+      case "exit_intent":
+        document.addEventListener("mouseout", (event) => {
+          if (!event.relatedTarget && event.clientY <= 0) activate();
+        }, options);
+        break;
+      case "manual":
+        registerManual(activate);
+        break;
+      case "element_visible": {
+        // Existing published versions can still contain the retired editor option.
+        const check = () => {
+          if (isInViewport(getTargetRect(findTarget(config.element_selector)))) activate();
+        };
+        observer = new MutationObserver(check);
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+        window.addEventListener("scroll", check, { ...options, capture: true });
+        window.addEventListener("resize", check, options);
+        check();
+        break;
+      }
+      default:
+        activate();
+    }
+  });
 }
 
 async function sendEvent(apiUrl, appKey, event, signal) {
@@ -276,6 +357,118 @@ function positionHint(panel, spotlight, hint, rect) {
 }
 
 export function mountOnboardingWidget({ appKey, apiUrl }) {
+  const studioOrigin = new URL(import.meta.url).origin;
+  const previewMode = new URLSearchParams(location.search).get("croquant-preview");
+  if (window.parent !== window &&
+      previewMode &&
+      document.referrer && new URL(document.referrer).origin === studioOrigin) {
+    return previewMode === "picker" ? connectElementPicker(studioOrigin) : connectPreview(studioOrigin);
+  }
+  return mountWidget({ appKey, apiUrl });
+}
+
+function pickSelector(element) {
+  const doc = element.ownerDocument;
+  const unique = (selector) => doc.querySelectorAll(selector).length === 1;
+  if (element.id) {
+    const selector = `#${CSS.escape(element.id)}`;
+    if (unique(selector)) return selector;
+  }
+  const testId = element.getAttribute("data-testid");
+  if (testId) {
+    const selector = `[data-testid="${CSS.escape(testId)}"]`;
+    if (unique(selector)) return selector;
+  }
+  const parts = [];
+  for (let node = element; node.parentElement; node = node.parentElement) {
+    const siblings = Array.from(node.parentElement.children).filter(
+      (sibling) => sibling.localName === node.localName && sibling.namespaceURI === node.namespaceURI,
+    );
+    parts.unshift(`${CSS.escape(node.localName)}:nth-of-type(${siblings.indexOf(node) + 1})`);
+    const selector = parts.join(" > ");
+    if (unique(selector)) return selector;
+  }
+  return ["html", ...parts].join(" > ");
+}
+
+function connectElementPicker(studioOrigin) {
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  let clearOutline = () => {};
+  const send = (action, selector) => window.parent.postMessage({
+    type: "croquant-picker-result", action, selector,
+  }, studioOrigin);
+  const stop = () => {
+    controller.abort();
+    clearOutline();
+  };
+
+  window.addEventListener("pointerover", ({ target }) => {
+    clearOutline();
+    if (!target?.style) return;
+    const old = target.style.getPropertyValue("outline");
+    const priority = target.style.getPropertyPriority("outline");
+    target.style.setProperty("outline", "3px solid #706cf5", "important");
+    clearOutline = () => target.style.setProperty("outline", old, priority);
+  }, options);
+  window.addEventListener("pointerout", () => clearOutline(), options);
+  window.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const selector = pickSelector(event.target);
+    stop();
+    send("select", selector);
+  }, options);
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    stop();
+    send("cancel");
+  }, options);
+  send("ready");
+  return stop;
+}
+
+function connectPreview(studioOrigin) {
+  const controller = new AbortController();
+  let stopHint;
+  let triggerController;
+  const send = (action, requestId) => window.parent.postMessage({
+    type: "croquant-preview-result", action, requestId,
+  }, studioOrigin);
+
+  function clear() {
+    stopHint?.();
+    triggerController?.abort();
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.origin !== studioOrigin ||
+        event.data?.type !== "croquant-preview-command") return;
+    const { hint, index, total, theme, trigger, requestId } = event.data;
+    clear();
+    if (hint && typeof hint.selector === "string") {
+      stopHint = mountWidget({ preview: { hint, index, total, theme,
+        send: (action) => send(action, requestId),
+      } });
+    } else if (trigger) {
+      triggerController = new AbortController();
+      const { signal } = triggerController;
+      void waitForTrigger(trigger, signal, () => {}).then(() => {
+        if (!signal.aborted) send("start", requestId);
+      }).catch(() => {});
+    }
+  }, { signal: controller.signal });
+  send("ready");
+  return () => {
+    controller.abort();
+    clear();
+  };
+}
+
+function mountWidget({ appKey, apiUrl, preview }) {
   const controller = new AbortController();
   const { signal } = controller;
   const host = createElement("croquant-onboarding");
@@ -285,6 +478,9 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   document.body.append(host);
 
   let result;
+  let startVersionId;
+  let manualRequested = false;
+  let startManual;
   let hints = [];
   let index = 0;
   let busy = false;
@@ -319,6 +515,7 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   function post(type, hintId) {
+    if (preview) return;
     return sendEvent(apiUrl, appKey, makeEvent(result, type, hintId), signal);
   }
 
@@ -352,6 +549,11 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   async function advance(type = "hint_completed") {
+    if (preview) {
+      destroy();
+      preview.send("next");
+      return;
+    }
     await post(type, hints[index].id);
     if (index === hints.length - 1) {
       await post("tour_completed");
@@ -363,13 +565,18 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   async function dismiss() {
+    if (preview) {
+      destroy();
+      preview.send("close");
+      return;
+    }
     await post("tour_dismissed");
     destroy();
   }
 
   function renderHint() {
     cancelTargetTimeout();
-    const destination = getStepDestination(hints, index);
+    const destination = preview ? null : getStepDestination(hints, index);
     if (destination) {
       window.location.assign(destination.href);
       destroy();
@@ -386,11 +593,13 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
     close.setAttribute("aria-label", "Закрыть подсказку");
     close.addEventListener("click", () => void run(dismiss, "Не удалось закрыть сценарий."));
 
-    const next = createElement("button", index === hints.length - 1 ? "Завершить" : "Далее", "next");
+    const stepNumber = preview ? preview.index + 1 : index + 1;
+    const stepCount = preview ? preview.total : hints.length;
+    const next = createElement("button", stepNumber === stepCount ? "Завершить" : "Далее", "next");
     next.addEventListener("click", () => void run(advance, "Не удалось перейти к следующему шагу."));
 
     const header = createElement("header");
-    header.append(createElement("h3", hint.title), createElement("span", `${index + 1}/${hints.length}`));
+    header.append(createElement("h3", hint.title), createElement("span", `${stepNumber}/${stepCount}`));
     close.disabled = next.disabled = true;
     panel.append(close, header, createElement("p", hint.content), next);
     content.replaceChildren(spotlight, panel);
@@ -452,9 +661,23 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   async function load() {
+    if (preview) {
+      hints = [preview.hint];
+      setWidgetTheme(host, preview.theme);
+      return;
+    }
     if (!result) {
-      result = await resolveTour(apiUrl, appKey, signal);
+      let resolved = await resolveTour(apiUrl, appKey, signal, startVersionId);
+      while (resolved?.awaiting_trigger) {
+        await waitForTrigger(resolved.tour, signal, (start) => {
+          startManual = start;
+          if (manualRequested && start) start();
+        });
+        startVersionId = resolved.tour_version_id;
+        resolved = await resolveTour(apiUrl, appKey, signal, startVersionId);
+      }
       signal.throwIfAborted();
+      result = resolved;
       if (result) setWidgetTheme(host, result.theme);
       hints = [...(result?.tour.hints ?? [])].sort((a, b) => a.step - b.step);
       if (!hints.length) {
@@ -474,5 +697,10 @@ export function mountOnboardingWidget({ appKey, apiUrl }) {
   }
 
   void run(load, "Не удалось загрузить сценарий.");
+  destroy.start = () => {
+    if (signal.aborted) return;
+    manualRequested = true;
+    startManual?.();
+  };
   return destroy;
 }
