@@ -255,7 +255,6 @@ func TestMVP11RestoreInvalidVersionsIntegration(t *testing.T) {
 		{"foreign version", f.tourID, foreignVersion, http.StatusNotFound},
 		{"unknown version", f.tourID, uuid.New(), http.StatusNotFound},
 		{"source is draft", f.tourID, f.draftID, http.StatusNotFound},
-		{"source is current published", f.tourID, f.publishedID, http.StatusNotFound},
 	}
 	original := restoreSnapshot(t, f, f.draftID)
 	for _, tc := range cases {
@@ -308,4 +307,47 @@ func TestMVP11RestoreRollsBackOnHintCopyFailureIntegration(t *testing.T) {
 	require.Equal(t, before, restoreSnapshot(t, f, f.draftID), "draft must survive failed transaction intact")
 	require.Equal(t, archivedBefore, restoreSnapshot(t, f, f.archivedID))
 	require.Equal(t, publishedBefore, restoreSnapshot(t, f, f.publishedID))
+}
+
+func TestRestoreCurrentPublicationIntegration(t *testing.T) {
+	f := newRestoreFixture(t)
+	ctx := context.Background()
+	published := restoreSnapshot(t, f, f.publishedID)
+	_, err := f.repo.RestoreVersion(ctx, f.tourID, f.archivedID)
+	require.NoError(t, err)
+	before := restoreSnapshot(t, f, f.draftID)
+
+	result, err := f.repo.RestoreVersion(ctx, f.tourID, f.publishedID)
+	require.NoError(t, err)
+	require.Equal(t, f.publishedID, result.RestoredFromVersionId)
+	require.Equal(t, f.draftID, result.DraftVersionId)
+	require.Equal(t, published, restoreSnapshot(t, f, f.publishedID))
+	draft := restoreSnapshot(t, f, f.draftID)
+	require.Equal(t, "draft", draft.Status)
+	require.NotEqual(t, before.Path, draft.Path)
+	require.Equal(t, published.Path, draft.Path)
+	require.Len(t, draft.Hints, len(published.Hints))
+	require.Equal(t, published.Hints[0].Title, draft.Hints[0].Title)
+}
+
+func TestPreviewHistoricalVersionIntegration(t *testing.T) {
+	f := newRestoreFixture(t)
+	ctx := context.Background()
+	draftBefore := restoreSnapshot(t, f, f.draftID)
+
+	preview, err := f.repo.PreviewVersion(ctx, f.tourID, f.archivedID)
+	require.NoError(t, err)
+	require.Equal(t, f.archivedID, preview.VersionId)
+	require.Equal(t, domains.TourArchived, preview.Status)
+	require.Len(t, preview.Hints, 2)
+	require.Equal(t, "First", preview.Hints[0].Title)
+	require.Equal(t, "First content", preview.Hints[0].Content)
+	require.Equal(t, draftBefore, restoreSnapshot(t, f, f.draftID))
+
+	defaultPreview, err := f.repo.Preview(ctx, f.tourID)
+	require.NoError(t, err)
+	require.Equal(t, f.draftID, defaultPreview.VersionId)
+
+	_, err = f.repo.PreviewVersion(ctx, f.foreignTourID, f.archivedID)
+	requireRestoreStatus(t, err, http.StatusNotFound)
 }

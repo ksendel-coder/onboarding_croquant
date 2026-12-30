@@ -2,8 +2,8 @@
 
 Onboarding Studio — веб-платформа для создания интерактивных подсказок и обучения пользователей работе с интерфейсом веб-сайтов. Владелец сайта может настраивать сценарии в личном кабинете, подключать JavaScript-виджет на свой ресурс и анализировать результаты прохождения.
 
-- [Веб-панель Onboarding Studio](https://onboarding-studio-demo.onrender.com)
-- [MultiCinema — пример стороннего сайта с подключённым виджетом](https://ksendel-coder.github.io/MultiCinema/)
+- [Веб-панель Onboarding Studio на GitHub Pages](https://ksendel-coder.github.io/onboarding_croquant/)
+- [Веб-панель и API на Render](https://onboarding-studio-demo.onrender.com)
 
 ## Возможности
 

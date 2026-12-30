@@ -1,8 +1,11 @@
 import { api } from "./api";
-import type { App, AppThemePatch, CreateHintRequest, CreateTourRequest, Hint, HintPatchRequest, TourAnalytics, TourListItem, TourPreviewResponse, TourSettingsPatchRequest, TourVersionHistoryItem, UpdateTourMetaRequest } from "../Types";
+import type { App, AppThemePatch, CreateHintRequest, CreateTourRequest, Hint, HintPatchRequest, RestoreTourVersionResult, TourAnalytics, TourListItem, TourPreviewResponse, TourSettingsPatchRequest, TourVersionHistoryItem, TourVersionStatus, UpdateTourMetaRequest } from "../Types";
 
 export const onboardingAPI = {
   getApps: () => api.get<App[]>("/apps").then((res) => res.data),
+  updateAppOrigins: (appId: string, allowed_origins: string[]) =>
+    api.patch<App>(`/apps/${appId}`, { allowed_origins }).then((res) => res.data),
+
   updateAppTheme: (appId: string, theme: AppThemePatch) =>
     api.patch<App>(`/apps/${appId}`, { theme }).then((res) => res.data),
 
@@ -45,8 +48,20 @@ export const onboardingAPI = {
 
   
   
+  getTourVersionPreview: (tourId: string, versionId: string, signal?: AbortSignal) =>
+    api.get<TourPreviewResponse<TourVersionStatus>>(`/tours/${tourId}/preview`, {
+      params: { version_id: versionId },
+      signal,
+    }).then((response) => response.data),
+
   getTourVersions: (tourId: string) =>
     api.get<TourVersionHistoryItem[]>(`/tours/${tourId}/versions`).then((response) => response.data),
+
+  restoreTourVersion: (tourId: string, versionId: string) =>
+    api.post<RestoreTourVersionResult>(
+      `/tours/${tourId}/versions/${versionId}/restore`,
+      { confirm_replace_draft: true },
+    ).then((response) => response.data),
 
   getTourAnalytics: (tourId: string, versionId: string) =>
     api.get<TourAnalytics>(`/tours/${tourId}/analytics`, {

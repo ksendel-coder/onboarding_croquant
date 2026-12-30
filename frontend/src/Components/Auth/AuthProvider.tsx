@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ status, user, login, register, logout }}>
+    <AuthContext.Provider value={{ status, user, login, register, logout, updateUser: setUser }}>
       {status === "checking" && checkError ? (
         <div role="alert" style={{ padding: 24 }}>
           <p>Не удалось проверить сессию. Проверьте подключение к серверу.</p>

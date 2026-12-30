@@ -32,3 +32,10 @@
     top: 80px;
   }
 }
+
+.external iframe {
+  display: block;
+  width: 100%;
+  min-height: 100dvh;
+  border: 0;
+}

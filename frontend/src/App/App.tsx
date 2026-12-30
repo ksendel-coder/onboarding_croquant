@@ -15,12 +15,14 @@ import { WidgetTestLayout } from "../Components/WidgetTest/WidgetTestLayout";
 import { WidgetTestHome } from "../Components/WidgetTest/WidgetTestHome";
 import { WidgetTestProfile } from "../Components/WidgetTest/WidgetTestProfile";
 
+import { Profile } from "../Components/Admin/Pages/Profile/Profile";
+
 const queryClient = new QueryClient();
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Navigate to="/admin" replace />} />
@@ -33,6 +35,7 @@ export default function App() {
             </Route>
 
             <Route element={<ProtectedRoute />}>
+              <Route path="/admin/scenarios/:tourId/preview" element={<ScenarioPreview />} />
               <Route path="/admin" element={<AdminShell />}>
                 <Route element={<AdminLayoutWithTabs />}>
                   <Route index element={<Navigate to="scenarios" replace />} />
@@ -40,9 +43,9 @@ export default function App() {
                   <Route path="analytics" element={<Analytics />} />
                 </Route>
                 <Route element={<AdminLayoutEmpty />}>
+                  <Route path="profile" element={<Profile />} />
                   <Route path="scenarios/new" element={<ScenarioEditor />} />
                   <Route path="scenarios/:tourId/edit" element={<ScenarioEditor />} />
-                  <Route path="scenarios/:tourId/preview" element={<ScenarioPreview />} />
                   <Route path="analytics/:tourId" element={<AnalyticsDetail />} />
                 </Route>
               </Route>

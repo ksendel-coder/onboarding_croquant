@@ -1,10 +1,3 @@
-export interface TourVersionHistoryItem {
-  id: string;
-  version: number;
-  status: "draft" | "published" | "archived";
-  published_at?: string | null;
-}
-
 export interface StepAnalytics {
   hint_id: string;
   step: number;
@@ -20,6 +13,8 @@ export interface AnalyticsPeriod {
   started: number;
   completed: number;
   dismissed: number;
+  unique_started: number;
+  reached_final_step: number;
 }
 
 export interface TourAnalytics {
@@ -29,6 +24,8 @@ export interface TourAnalytics {
   completed: number;
   dismissed: number;
   completion_rate: number; 
+  unique_started: number;
+  reached_final_step: number;
   steps: StepAnalytics[];
   recent?: AnalyticsPeriod;
   previous?: AnalyticsPeriod;

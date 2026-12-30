@@ -30,13 +30,13 @@ export interface CreateTourRequest {
   target_path: string;
 }
 
-export interface TourPreviewResponse {
+export interface TourPreviewResponse<Status extends TourVersionStatus = "draft"> {
   preview: true;
   tour: {
     id: string;
     version_id: string;
     version: number;
-    status: "draft";
+    status: Status;
     target_path: string;
     steps_count: number;
     hints: Hint[];
@@ -137,4 +137,23 @@ export function validateAndSerializeTourSettings(
     audience_max_shows: toInteger(form.maxShows, "Максимум показов", 0, 2147483647),
     audience_only_new: form.onlyNew,
   };
+}
+
+export type TourVersionStatus = "draft" | "published" | "archived";
+
+export interface TourVersionHistoryItem {
+  id: string;
+  version: number;
+  status: TourVersionStatus;
+  steps_count: number;
+  created_at: string;
+  published_at: string | null;
+}
+
+export interface RestoreTourVersionResult {
+  tour_id: string;
+  restored_from_version_id: string;
+  draft_version_id: string;
+  draft_version: number;
+  steps_count: number;
 }

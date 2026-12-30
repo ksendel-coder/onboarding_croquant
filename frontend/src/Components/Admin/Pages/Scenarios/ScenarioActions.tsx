@@ -6,13 +6,14 @@ import { Trash2, Eye, Clock3 } from "lucide-react";
 
 type Props = {
   onPreview: () => void;
-  onPublish: () => void;
+  onHistory: () => void;
   onDelete: () => void;
 };
 
-export function ScenarioActions({ onPreview, onPublish, onDelete }: Props) {
+export function ScenarioActions({ onPreview, onHistory, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export function ScenarioActions({ onPreview, onPublish, onDelete }: Props) {
 
   const handleAction = (action: () => void) => {
     setOpen(false);
+    triggerRef.current?.focus();
     action();
   };
 
@@ -45,7 +47,9 @@ export function ScenarioActions({ onPreview, onPublish, onDelete }: Props) {
     <div className={styles.actions} ref={menuRef}>
       <button
         type="button"
+        ref={triggerRef}
         className={styles.actions__trigger}
+        aria-label="Действия сценария"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggleMenu}
@@ -60,7 +64,7 @@ export function ScenarioActions({ onPreview, onPublish, onDelete }: Props) {
             Предпросмотр
           </button>
 
-          <button type="button" role="menuitem" onClick={() => handleAction(onPublish)}>
+          <button type="button" role="menuitem" onClick={() => handleAction(onHistory)}>
             <Clock3 size={19} color="#94A3B8" />
             История версий
           </button>

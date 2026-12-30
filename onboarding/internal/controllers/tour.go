@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/ksendel-coder/onboarding_croquant/onboarding/internal/domains"
 	"github.com/ksendel-coder/onboarding_croquant/onboarding/internal/http/request"
 	"github.com/ksendel-coder/onboarding_croquant/onboarding/internal/http/response"
@@ -196,7 +197,17 @@ func (tc *TourController) Preview(ctx *gin.Context) {
 		return
 	}
 
-	tour, err := tc.domain.Preview(ctx.Request.Context(), tourId)
+	var tour *domains.Tour
+	if raw, present := ctx.GetQuery("version_id"); present {
+		versionId, parseErr := uuid.Parse(raw)
+		if parseErr != nil || versionId == uuid.Nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid version_id"})
+			return
+		}
+		tour, err = tc.domain.PreviewVersion(ctx.Request.Context(), tourId, versionId)
+	} else {
+		tour, err = tc.domain.Preview(ctx.Request.Context(), tourId)
+	}
 	if err != nil {
 		ctx.Error(err)
 		return

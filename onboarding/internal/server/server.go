@@ -194,6 +194,9 @@ func NewServer(cfg *config.ServerConfig, createStruct *CreateStruct) *serve.Serv
 				createStruct.AuthController.Me,
 			)
 
+			protectedAuth.DELETE("/me", createStruct.AuthController.DeleteAccount)
+			protectedAuth.PATCH("/me/password", createStruct.AuthController.ChangePassword)
+
 			protectedAuth.PATCH(
 				"/me",
 				createStruct.AuthController.UpdateNames,
@@ -208,5 +211,8 @@ func NewServer(cfg *config.ServerConfig, createStruct *CreateStruct) *serve.Serv
 
 	createStruct.Logger.Debug().Msg("Routes initialized")
 
+	if cfg.FrontendDir != "" {
+		registerFrontend(router, cfg.FrontendDir)
+	}
 	return serve.New(cfg, createStruct.Logger, router.Handler())
 }

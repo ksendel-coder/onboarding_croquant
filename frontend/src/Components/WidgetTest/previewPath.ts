@@ -1,5 +1,8 @@
 export function widgetTestPreviewPath(path?: string): string | null {
-  switch (path?.trim().replace(/\/$/, "")) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const normalized = path?.trim().replace(/\/$/, "");
+  const route = base && normalized?.startsWith(`${base}/`) ? normalized.slice(base.length) : normalized;
+  switch (route) {
     case undefined:
     case "":
     case "/widget-test":
@@ -9,4 +12,8 @@ export function widgetTestPreviewPath(path?: string): string | null {
     default:
       return null;
   }
+}
+
+export function widgetTestPageURL(path: string): string {
+  return `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`;
 }
