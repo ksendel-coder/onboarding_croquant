@@ -18,9 +18,7 @@ export function ScenarioSettings({ editor }: { editor: Editor }) {
           <div className={styles.field__header}>
             <span>Название сценария</span>
             {editor.scenarioErrors.name && (
-              <span className={styles.field__errorr} role="alert">
-                {editor.scenarioErrors.name}
-              </span>
+              <span className={styles.field__errorr} role="alert">{editor.scenarioErrors.name}</span>
             )}
           </div>
           <input
@@ -95,20 +93,11 @@ export function ScenarioSettings({ editor }: { editor: Editor }) {
               onChange={(e) => change("inactivitySecs", e.target.value)} />
           </label>
         )}
-        <Checkbox
-          checked={settings.showOnce}
-          onChange={(v) => change("showOnce", v)}
-          label="Показывать один раз"
-        />
-        <Checkbox
-          checked={settings.onlyNew}
-          onChange={(v) => change("onlyNew", v)}
-          label="Только новым пользователям"
-        />
+        <Checkbox checked={settings.showOnce} onChange={(v) => change("showOnce", v)} label="Показывать один раз" />
+        <Checkbox checked={settings.onlyNew} onChange={(v) => change("onlyNew", v)} label="Только новым пользователям" />
         <label>
           Максимальное количество показов
-          <input type="number" min="0" step="1" value={settings.maxShows}
-            onChange={(e) => change("maxShows", e.target.value)} />
+          <input type="number" min="0" step="1" value={settings.maxShows} onChange={(e) => change("maxShows", e.target.value)} />
         </label>
       </div>
     </section>

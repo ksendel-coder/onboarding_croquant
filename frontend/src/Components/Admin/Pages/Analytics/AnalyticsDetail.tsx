@@ -27,10 +27,7 @@ export function AnalyticsDetail() {
   const { tourId } = useParams<{ tourId: string }>();
   const tours = useToursQuery();
   const tour = tours.data?.find((item) => item.id === tourId);
-  const report = useQuery({
-    ...publishedTourAnalyticsQuery(tourId ?? ""),
-    enabled: Boolean(tour),
-  });
+  const report = useQuery({...publishedTourAnalyticsQuery(tourId ?? ""), enabled: Boolean(tour)});
   const analytics = report.data?.analytics;
   const skippedSteps = analytics?.steps.filter((step) => step.skipped > 0) ?? [];
 
@@ -72,9 +69,7 @@ export function AnalyticsDetail() {
               Статистика по шагам сценария. Посмотрите, на каких шагах пользователи чаще всего останавливаются.
             </p>
 
-            {analytics.steps.length === 0 ? (
-              <p>В опубликованной версии нет шагов.</p>
-            ) : (
+            {analytics.steps.length === 0 ? (<p>В опубликованной версии нет шагов.</p>) : (
               <div className={styles.panel__steps}>
                 {analytics.steps.map((step) => (
                   <article className={styles.panel__steps__stepRow} key={step.hint_id}>

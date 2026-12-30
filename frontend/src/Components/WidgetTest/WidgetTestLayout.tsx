@@ -13,9 +13,9 @@ export function WidgetTestLayout() {
 
     let active = true;
     let destroy: (() => void) | undefined;
-    // Use an absolute URL so Vite serves the public module without an import query.
+
     const scriptUrl = new URL(`${import.meta.env.BASE_URL}onboarding-widget.js`, document.baseURI).href;
-    void import(/* @vite-ignore */ scriptUrl)
+    void import(scriptUrl)
       .then(({ mountOnboardingWidget }) => {
         if (active) {
           const widget = mountOnboardingWidget({ appKey: ONBOARDING_APP_KEY, apiUrl: API_URL });
@@ -50,9 +50,7 @@ export function WidgetTestLayout() {
       <Outlet />
 
       {!picking && !ONBOARDING_APP_KEY && (
-        <p className={styles.error} role="alert">
-          Задай VITE_ONBOARDING_APP_KEY в frontend/.env.local
-        </p>
+        <p className={styles.error} role="alert">Задай VITE_ONBOARDING_APP_KEY в frontend/.env.local</p>
       )}
     </div>
   );

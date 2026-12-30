@@ -13,19 +13,11 @@ export function WidgetTestHome() {
       <section id="welcome-card" className={styles.card}>
         <h2>Начало работы</h2>
         <p>Нажми кнопку и проверь расположение подсказки.</p>
-        <button
-          id="start-button"
-          type="button"
-          onClick={() => setMessage("Кнопка работает!")}
-        >
-          Начать
-        </button>
+        <button id="start-button" type="button" onClick={() => setMessage("Кнопка работает!")}>Начать</button>
         {message && <p role="status">{message}</p>}
       </section>
-
-      <Link id="go-profile" to="/widget-test/profile" className={styles.actionLink}>
-        Перейти в профиль →
-      </Link>
+      
+      <Link id="go-profile" to="/widget-test/profile" className={styles.actionLink}>Перейти в профиль →</Link>
     </main>
   );
 }

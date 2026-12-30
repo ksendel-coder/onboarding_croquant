@@ -41,9 +41,7 @@ export function Analytics() {
   const navigate = useNavigate();
   const tours = useToursQuery();
   const scenarios = tours.data ?? [];
-  const reports = useQueries({
-    queries: scenarios.map((tour) => publishedTourAnalyticsQuery(tour.id)),
-  });
+  const reports = useQueries({queries: scenarios.map((tour) => publishedTourAnalyticsQuery(tour.id))});
 
   if (tours.isPending || reports.some((report) => report.isPending)) {
     return <main className={styles.page}><p role="status">Загрузка аналитики…</p></main>;

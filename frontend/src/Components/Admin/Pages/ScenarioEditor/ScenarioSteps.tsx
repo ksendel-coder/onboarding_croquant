@@ -186,9 +186,7 @@ export function ScenarioSteps({ editor, targetPath }: { editor: Editor; targetPa
                     { value: "bottom", label: "Снизу" },
                     { value: "center", label: "По центру" },
                     { value: "left", label: "Слева" },
-                    { value: "right", label: "Справа" },
-                    { value: "left-top", label: "Сверху слева" },
-                    { value: "right-top", label: "Сверху справа" },
+                    { value: "right", label: "Справа" }
                     ]}
                 />
               </label>
