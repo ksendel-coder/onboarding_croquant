@@ -10,11 +10,11 @@ services:
     envVars:
       - key: ONBOARDING_POSTGRES_DSN
         fromDatabase:
-          name: onboarding-studio-db
+          name: onboarding-studio-db-v2
           property: connectionString
 
 databases:
-  - name: onboarding-studio-db
+  - name: onboarding-studio-db-v2
     plan: free
     region: frankfurt
     ipAllowList: []
