@@ -43,7 +43,7 @@ test("picks an element and previews two pages of a connected site without record
   expect(app.ok()).toBe(true);
   const { id: appId, public_key: appKey } = await app.json();
   const tour = await page.request.post(`/v1/tours?appId=${appId}`, {
-    headers, data: { title: "External preview", enabled: true, priority: 1, target_path: "/home" },
+    headers, data: { title: "External preview", enabled: true, priority: 1, target_path: "/" },
   });
   expect(tour.ok()).toBe(true);
   const { id: tourId } = await tour.json();

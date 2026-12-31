@@ -61,12 +61,11 @@ export function ScenarioPreview() {
   const trigger = query.data?.trigger_type;
   const config = query.data?.trigger_config;
   const scenarioPath = query.data?.tour.target_path;
+  const initialPath = scenarioPath === "/" && hints[0]?.page_path ? hints[0].page_path : scenarioPath;
   const stepPath = hints.slice(0, currentIndex + 1).findLast((hint) => hint.page_path)?.page_path;
-  const pagePath = startedTourId === tourId ? stepPath ?? scenarioPath : scenarioPath;
+  const pagePath = startedTourId === tourId ? stepPath ?? initialPath : initialPath;
   const testPath = widgetTestPreviewPath(pagePath);
-  const origin = scenarioPath && widgetTestPreviewPath(scenarioPath)
-    ? undefined
-    : connectedSiteOrigin(appThemeQuery.data?.allowed_origins);
+  const origin = testPath ? undefined : connectedSiteOrigin(appThemeQuery.data?.allowed_origins);
   const page = connectedSitePage(origin, pagePath);
   const ready = query.data?.preview === true && hints.length > 0;
   const started = startedTourId !== undefined && startedTourId === tourId;
@@ -139,7 +138,7 @@ export function ScenarioPreview() {
 
   const handleSkip = () => { setIsFinished(true); };
 
-  if (query.isPending) {
+  if (query.isPending || (query.isSuccess && appThemeQuery.isPending)) {
     return (
       <main className={styles.page}>
         <p>Загружаем предпросмотр...</p>
@@ -153,6 +152,15 @@ export function ScenarioPreview() {
         <p role="alert">{errorText(query.error)}</p>
         <button type="button" onClick={() => void query.refetch()}>Повторить запрос</button>
         <button type="button" onClick={close}>Назад к сценариям</button>
+      </main>
+    );
+  }
+
+  if (!testPath && !page) {
+    return (
+      <main className={styles.page}>
+        <p role="alert">Не удалось определить подключённый сайт для страницы {pagePath}. Проверьте адрес сайта в профиле.</p>
+        <button type="button" className={styles.page__back} onClick={close}>← Назад к сценариям</button>
       </main>
     );
   }
